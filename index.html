@@ -550,6 +550,16 @@ function glOpen(canvas) {
 }
 
 // ---- the mesh of all that moves: written straight in the form the GPU reads, 32 bytes a vertex ----
+// what Renderer.hang needs of every big wall, worked out once: middle, normal, its length, half the size
+function wallData(m) {
+  const W = m.wall, o = new Float32Array(W.length * 3);
+  for (let i = 0, k = 0; i < W.length; i += 3, k += 9) {
+    const a = W[i], b = W[i + 1], c = W[i + 2], n = cross(op_sub_vec3_vec3(b, a), op_sub_vec3_vec3(c, a)), l = len_vec3(n);
+    o.set([(a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3, n.x, n.y, n.z, l, .5 * Math.sqrt(l), 0], k);
+  }
+  m.wallOf = W;
+  return m.wallData = o;
+}
 class DynMesh {
   constructor(verts = 1 << 17, idx = 1 << 19) {
     this.n = this.k = 0;
@@ -3144,15 +3154,66 @@ class FrameU {
   }
 }
 let Renderer$init$fam;
+class Renderer$makeWaves$Wv {
+  constructor(a = 0, b = 0, ph = 0, amp = 0) {
+    this.a = a;
+    this.b = b;
+    this.ph = ph;
+    this.amp = amp;
+  }
+  $c() { return new Renderer$makeWaves$Wv(this.a, this.b, this.ph, this.amp); }
+  $s(o) {
+    this.a = o.a;
+    this.b = o.b;
+    this.ph = o.ph;
+    this.amp = o.amp;
+    return this;
+  }
+}
 let Renderer$environment$HM;
 let Renderer$environment$OF;
+class Renderer$gridLights$Q {
+  constructor(k = 0, i = 0) {
+    this.k = k;
+    this.i = i;
+  }
+  $c() { return new Renderer$gridLights$Q(this.k, this.i); }
+  $s(o) {
+    this.k = o.k;
+    this.i = o.i;
+    return this;
+  }
+}
 let Renderer$gridLights$ord;
 let Renderer$gridLights$dat;
+class Renderer$gridLights$Slot {
+  constructor(k = 0, i = 0) {
+    this.k = k;
+    this.i = i;
+  }
+  $c() { return new Renderer$gridLights$Slot(this.k, this.i); }
+  $s(o) {
+    this.k = o.k;
+    this.i = o.i;
+    return this;
+  }
+}
 let Renderer$gridLights$cell;
 let Renderer$gridLights$cnt;
 let Renderer$gridLights$ix;
+class Renderer$airLights$Q {
+  constructor(k = 0, i = 0) {
+    this.k = k;
+    this.i = i;
+  }
+  $c() { return new Renderer$airLights$Q(this.k, this.i); }
+  $s(o) {
+    this.k = o.k;
+    this.i = o.i;
+    return this;
+  }
+}
 let Renderer$airLights$o;
-let Renderer$hang$w;
 let Renderer$pick$by;
 let Renderer$cast$dy;
 let Renderer$render$R;
@@ -3755,27 +3816,11 @@ class Renderer {
     const N = 256;
     let g = repeat(N * N * 4, () => 0);
     const r = new Rng().$i(99);
-    class Wv {
-      constructor(a = 0, b = 0, ph = 0, amp = 0) {
-        this.a = a;
-        this.b = b;
-        this.ph = ph;
-        this.amp = amp;
-      }
-      $c() { return new Wv(this.a, this.b, this.ph, this.amp); }
-      $s(o) {
-        this.a = o.a;
-        this.b = o.b;
-        this.ph = o.ph;
-        this.amp = o.amp;
-        return this;
-      }
-    }
     let w = [];
     for (let i = 0; i < 46; i++) {
       const k = 1.5 * Math.pow(1.075, i);
       const t = r.r(-1.15, 1.15);
-      const q = new Wv(roundEven(k * Math.cos(t)) | 0, roundEven(k * Math.sin(t)) | 0, r.r(0, TAU), 0);
+      const q = new Renderer$makeWaves$Wv(roundEven(k * Math.cos(t)) | 0, roundEven(k * Math.sin(t)) | 0, r.r(0, TAU), 0);
       const kk = Math.sqrt((q.a * q.a + q.b * q.b));
       if (kk < 1) {
         continue;
@@ -4194,18 +4239,6 @@ class Renderer {
     const R = Renderer.CELL * Renderer.GRID * .5;
     const x0 = Math.floor(eye.x / Renderer.CELL) * Renderer.CELL - R;
     const z0 = Math.floor(eye.z / Renderer.CELL) * Renderer.CELL - R;
-    class Q {
-      constructor(k = 0, i = 0) {
-        this.k = k;
-        this.i = i;
-      }
-      $c() { return new Q(this.k, this.i); }
-      $s(o) {
-        this.k = o.k;
-        this.i = o.i;
-        return this;
-      }
-    }
     Renderer$gridLights$ord ??= [];
     Renderer$gridLights$ord.length = 0;
     for (let i = 0; i < (this.lights.length | 0); i++) {
@@ -4216,11 +4249,11 @@ class Renderer {
         continue;
       }
       op_mulBy_vec3_float(l.c, f);
-      Renderer$gridLights$ord.push(new Q(d / l.r, i));
+      Renderer$gridLights$ord.push(new Renderer$gridLights$Q(d / l.r, i));
     }
     if (Renderer$gridLights$ord.length > Renderer.LMAX) {
       sort(begin(Renderer$gridLights$ord), end(Renderer$gridLights$ord), (a, b) => a.k < b.k);
-      resize(Renderer$gridLights$ord, Renderer.LMAX, () => new Q());
+      resize(Renderer$gridLights$ord, Renderer.LMAX, () => new Renderer$gridLights$Q());
     }
     this.fr.grid.$s(new vec4(x0, z0, 1 / Renderer.CELL, Renderer$gridLights$ord.length));
     if (Renderer$gridLights$ord.length === 0) {
@@ -4228,21 +4261,9 @@ class Renderer {
     }
     Renderer$gridLights$dat ??= [];
     vset(Renderer$gridLights$dat, repeat(Renderer.LMAX * 3, () => new vec4()));
-    class Slot {
-      constructor(k = 0, i = 0) {
-        this.k = k;
-        this.i = i;
-      }
-      $c() { return new Slot(this.k, this.i); }
-      $s(o) {
-        this.k = o.k;
-        this.i = o.i;
-        return this;
-      }
-    }
     Renderer$gridLights$cell ??= [];
     Renderer$gridLights$cnt ??= [];
-    resize(Renderer$gridLights$cell, Renderer.GRID * Renderer.GRID * 16, () => new Slot());
+    resize(Renderer$gridLights$cell, Renderer.GRID * Renderer.GRID * 16, () => new Renderer$gridLights$Slot());
     assignN(Renderer$gridLights$cnt, Renderer.GRID * Renderer.GRID, 0);
     for (let n = 0; n < (Renderer$gridLights$ord.length | 0); n++) {
       const l = this.lights[Renderer$gridLights$ord[n].i];
@@ -4291,7 +4312,7 @@ class Renderer {
             s.a[s.i + at].$s(s.a[s.i + (at - 1)]);
             at--;
           }
-          s.a[s.i + at].$s(new Slot(k, (n + 1) & 65535));
+          s.a[s.i + at].$s(new Renderer$gridLights$Slot(k, (n + 1) & 65535));
           Renderer$gridLights$cnt[ci] = (nn + 1) & 255;
         }
       }
@@ -4310,18 +4331,6 @@ class Renderer {
   }
   // Picks the twenty lights that glow most in the air in front of the camera.
   airLights(eye, fwd) {
-    class Q {
-      constructor(k = 0, i = 0) {
-        this.k = k;
-        this.i = i;
-      }
-      $c() { return new Q(this.k, this.i); }
-      $s(o) {
-        this.k = o.k;
-        this.i = o.i;
-        return this;
-      }
-    }
     Renderer$airLights$o ??= [];
     Renderer$airLights$o.length = 0;
     this.air_.length = 0;
@@ -4333,7 +4342,7 @@ class Renderer {
       if (a < -l.r * .5 || d > 260) {
         continue;
       }
-      Renderer$airLights$o.push(new Q((l.c.x + l.c.y + l.c.z) * smooth(260, 150, d) * (a > d * .5 ? 1. : .45) / (d + 6), i));
+      Renderer$airLights$o.push(new Renderer$airLights$Q((l.c.x + l.c.y + l.c.z) * smooth(260, 150, d) * (a > d * .5 ? 1. : .45) / (d + 6), i));
     }
     const n = Math.min(Renderer$airLights$o.length, 15);
     sort(begin(Renderer$airLights$o), end(Renderer$airLights$o), (a, b) => a.k > b.k);
@@ -4349,34 +4358,24 @@ class Renderer {
   }
   // Collects the index ranges of whatever a view can see, one list per family, neighbours joined. Detail finer than fine metres, or than small times its
   // distance from eye, is left out.
+  // Collects the index ranges of whatever a view can see, one list per family, neighbours joined. Detail finer than fine metres, or than small times its
+  // distance from eye, is left out.
   see(cu, src, eye, small, fine = 0, maxD = 1e9, veil = null) {
-    for (let r of this.runs) {
-      r.length = 0;
-    }
+    for (const r of this.runs) r.length = 0;
     const gap = (c, h) => {
-      const d = new vec3(Math.max(0., Math.abs(c.x - eye.x) - h.x), Math.max(0., Math.abs(c.y - eye.y) - h.y), Math.max(0., Math.abs(c.z - eye.z) - h.z));
-      return len_vec3(d);
+      const x = Math.max(0, Math.abs(c.x - eye.x) - h.x), y = Math.max(0, Math.abs(c.y - eye.y) - h.y), z = Math.max(0, Math.abs(c.z - eye.z) - h.z);
+      return Math.sqrt(x * x + y * y + z * z);
     };
     for (const m of src) {
-      if (!m.n || cu.out_vec3_vec3(m.c, m.h) || (maxD < 1e8 && gap(m.c, m.h) > maxD) || (veil != null && veil.hides(m.c, m.h))) {
-        continue;
-      }
-      for (let q of m.ch) {
-        if (m.ch.length > 1 && (cu.out_vec3_vec3(q.c, q.h) || (veil != null && veil.hides(q.c, q.h)))) {
-          continue;
-        }
-        const l = Renderer.level(Math.max(fine, small * gap(q.c, q.h)));
-        const n = q.n[l];
-        const at = q.first[l];
-        if (!n) {
-          continue;
-        }
-        let r = this.runs[q.fam];
-        if (!(r.length === 0) && r[r.length - 1].vao === m.vao && r[r.length - 1].first + r[r.length - 1].n >>> 0 === at) {
-          r[r.length - 1].n = r[r.length - 1].n + n >>> 0;
-        } else {
-          r.push(new Renderer_Run(m.vao, at, n));
-        }
+      if (!m.n || cu.out_vec3_vec3(m.c, m.h) || (maxD < 1e8 && gap(m.c, m.h) > maxD) || (veil && veil.hides(m.c, m.h))) continue;
+      const many = m.ch.length > 1;
+      for (const q of m.ch) {
+        if (many && (cu.out_vec3_vec3(q.c, q.h) || (veil && veil.hides(q.c, q.h)))) continue;
+        const l = Renderer.level(Math.max(fine, small * gap(q.c, q.h))), n = q.n[l], at = q.first[l];
+        if (!n) continue;
+        const r = this.runs[q.fam], last = r.length ? r[r.length - 1] : null;
+        if (last && last.vao === m.vao && last.first + last.n === at) last.n += n;
+        else r.push(new Renderer_Run(m.vao, at, n));
       }
     }
   }
@@ -4428,50 +4427,33 @@ class Renderer {
       this.sph.push(new vec4(c.x, c.y, c.z, (len_vec3(i.m.h) + (i.def >= 0 ? .4 : 0)) * Math.max(s, .01)));
     }
   }
-  hang(cu, vp, eye) {
-    class Q {
-      constructor(k = 0, p = null) {
-        this.k = k;
-        this.p = p;
-      }
-      $c() { return new Q(this.k, this.p); }
-      $s(o) {
-        this.k = o.k;
-        this.p = o.p;
-        return this;
-      }
-    }
-    Renderer$hang$w ??= [];
-    Renderer$hang$w.length = 0;
-    this.veil.begin(vp);
+  hang(cu, vp, eye) {  // draws the veil from the walls that fill most of the view
+    const {veil} = this, at = this.wallAt ??= new Ptr(null, 0), ex = eye.x, ey = eye.y, ez = eye.z;
+    let {wallK: K, wallM: M, wallI: I} = this, n = 0;
+    if (!K) K = this.wallK = new Float64Array(1 << 14), M = this.wallM = [], I = this.wallI = new Int32Array(1 << 14);
+    veil.begin(vp);
     for (const m of this.statics) {
-      if (m.wall.length === 0 || cu.out_vec3_vec3(m.c, m.h)) {
-        continue;
-      }
-      for (let i = 0; i < m.wall.length; i = i + 3) {
-        const p = new Ptr(m.wall, i);
-        const n = cross(op_sub_vec3_vec3(p.a[p.i + 1], p.a[p.i]), op_sub_vec3_vec3(p.a[p.i + 2], p.a[p.i]));
-        const e = op_sub_vec3_vec3(eye, p.a[p.i]);
-        const f = dot_vec3_vec3(n, e);
-        if (f <= 0) {
-          continue;
-        }
-        const c = op_div_vec3_float(op_add_vec3_vec3(op_add_vec3_vec3(p.a[p.i], p.a[p.i + 1]), p.a[p.i + 2]), 3);
-        const d = Math.max(4., len_vec3(op_sub_vec3_vec3(c, eye)) - .5 * Math.sqrt(len_vec3(n)));
-        const k = len_vec3(n) / (d * d);
-        if (k > .003) {
-          Renderer$hang$w.push(new Q(k, p));
+      if (!m.wall.length || cu.out_vec3_vec3(m.c, m.h)) continue;
+      const w = m.wallOf === m.wall ? m.wallData : wallData(m);
+      for (let i = 0, t = 0; i < w.length; i += 9, t += 3) {
+        if (w[i + 3] * (ex - w[i]) + w[i + 4] * (ey - w[i + 1]) + w[i + 5] * (ez - w[i + 2]) <= 0) continue;
+        const x = w[i] - ex, y = w[i + 1] - ey, z = w[i + 2] - ez, far = Math.max(4, Math.sqrt(x * x + y * y + z * z) - w[i + 7]), k = w[i + 6] / (far * far);
+        if (k > .003 && n < K.length) {
+          K[n] = k;
+          M[n] = m.wall;
+          I[n++] = t;
         }
       }
     }
-    if (Renderer$hang$w.length > 400) {
-      sort(begin(Renderer$hang$w), end(Renderer$hang$w), (a, b) => a.k > b.k);
-      resize(Renderer$hang$w, 400, () => new Q());
+    let least = 0;
+    if (n > 400) least = K.slice(0, n).sort()[n - 400];
+    for (let i = 0; i < n; i++) {
+      if (K[i] < least) continue;
+      at.a = M[i];
+      at.i = I[i];
+      veil.wall(at);
     }
-    for (const q of Renderer$hang$w) {
-      this.veil.wall(q.p);
-    }
-    this.veil.finish();
+    veil.finish();
   }
   // Instances inside a view, grouped by mesh and detail. small and fine as in see(); whole things below these sizes go as well.
   pick(cu, eye, small, fine = 0, maxD = 1e9, veil = null, only = -1) {
@@ -6286,6 +6268,18 @@ const SG_YELLOW = 1;
 const SG_RED = 2;
 let RoadMap$around$seen;
 let RoadMap$around$stamp;
+class RoadMap$connect$C {
+  constructor(b = 0, turn = 0) {
+    this.b = b;
+    this.turn = turn;
+  }
+  $c() { return new RoadMap$connect$C(this.b, this.turn); }
+  $s(o) {
+    this.b = o.b;
+    this.turn = o.turn;
+    return this;
+  }
+}
 let RoadMap$build$names;
 let RoadMap$build$NS;
 let RoadMap$build$st;
@@ -6703,18 +6697,6 @@ class RoadMap {
   connect() {
     for (let nd = 0; nd < (this.node.length | 0); nd++) {
       for (const a of this.node[nd].in.slice()) {
-        class C {
-          constructor(b = 0, turn = 0) {
-            this.b = b;
-            this.turn = turn;
-          }
-          $c() { return new C(this.b, this.turn); }
-          $s(o) {
-            this.b = o.b;
-            this.turn = o.turn;
-            return this;
-          }
-        }
         let c = [];
         const da = new vec3();
         this.at(a, this.lane[a].len, da);
@@ -6725,7 +6707,7 @@ class RoadMap {
           this.at(b, 0, db);
           const ang = Math.atan2(da.x * db.z - da.z * db.x, dot_vec3_vec3(flat(da), flat(db)));
           if (this.road[this.lane[b].road].n0 === this.road[this.lane[a].road].n0 && this.lane[b].road === this.lane[a].road) {
-            c.push(new C(b, 2));
+            c.push(new RoadMap$connect$C(b, 2));
             continue;
           }
           let t = Math.abs(ang) < .62 ? 0 : ang > 0 ? 1 : -1;
@@ -6735,7 +6717,7 @@ class RoadMap {
           if (nd === this.join && ((t !== 0 && t !== 1) || this.road[this.lane[a].road].hw + this.road[this.lane[b].road].hw < BR_HW)) {
             continue;
           }
-          c.push(new C(b, t));
+          c.push(new RoadMap$connect$C(b, t));
         }
         for (let pass = 0; pass < 3 && this.lane[a].next.length === 0; pass++) {
           for (const q of c) {
@@ -7793,6 +7775,34 @@ let Kit_East$paint$g$1;
 let Kit_East$paint$bg$1;
 let Kit_East$paint$c;
 let Kit_East$musicHall$c;
+class Kit_East$musicHall$Bx {
+  constructor(a = new vec3(), b = new vec3()) {
+    this.a = a;
+    this.b = b;
+  }
+  $c() { return new Kit_East$musicHall$Bx(this.a.$c(), this.b.$c()); }
+  $s(o) {
+    this.a.$s(o.a);
+    this.b.$s(o.b);
+    return this;
+  }
+}
+class Kit_East$slabTower$Leg {
+  constructor(z0 = 0, z1 = 0, a = 0, b = 0) {
+    this.z0 = z0;
+    this.z1 = z1;
+    this.a = a;
+    this.b = b;
+  }
+  $c() { return new Kit_East$slabTower$Leg(this.z0, this.z1, this.a, this.b); }
+  $s(o) {
+    this.z0 = o.z0;
+    this.z1 = o.z1;
+    this.a = o.a;
+    this.b = o.b;
+    return this;
+  }
+}
 let Kit_East$carriage$hc;
 let Kit_East$carriage$cc;
 let Kit_East$ways$w;
@@ -7802,10 +7812,102 @@ let Kit_East$autumn$c;
 let Kit_East$shore$bc;
 let Kit_East$carousel$hc;
 let Kit_East$zoo$q;
+class Kit_East$border$Lot {
+  constructor(a = 0, b = 0, h = 0, c = 0, style = 0, set = 0) {
+    this.a = a;
+    this.b = b;
+    this.h = h;
+    this.c = c;
+    this.style = style;
+    this.set = set;
+  }
+  $c() { return new Kit_East$border$Lot(this.a, this.b, this.h, this.c, this.style, this.set); }
+  $s(o) {
+    this.a = o.a;
+    this.b = o.b;
+    this.h = o.h;
+    this.c = o.c;
+    this.style = o.style;
+    this.set = o.set;
+    return this;
+  }
+}
 let Kit_East$border$wst;
 let Kit_East$border$est;
 let Kit_East$park$mb;
 let Kit_East$park$bc;
+class Kit$props_$Bl {
+  constructor(s = null, bg = 0, fg = 0, ed = 0, f = null) {
+    this.s = s;
+    this.bg = bg;
+    this.fg = fg;
+    this.ed = ed;
+    this.f = f;
+  }
+  $c() { return new Kit$props_$Bl(this.s, this.bg, this.fg, this.ed, this.f); }
+  $s(o) {
+    this.s = o.s;
+    this.bg = o.bg;
+    this.fg = o.fg;
+    this.ed = o.ed;
+    this.f = o.f;
+    return this;
+  }
+}
+class Kit$props_$Ad {
+  constructor(a = null, b = null, c = null, bg = 0, f1 = 0, f2 = 0, fn = null) {
+    this.a = a;
+    this.b = b;
+    this.c = c;
+    this.bg = bg;
+    this.f1 = f1;
+    this.f2 = f2;
+    this.fn = fn;
+  }
+  $c() { return new Kit$props_$Ad(this.a, this.b, this.c, this.bg, this.f1, this.f2, this.fn); }
+  $s(o) {
+    this.a = o.a;
+    this.b = o.b;
+    this.c = o.c;
+    this.bg = o.bg;
+    this.f1 = o.f1;
+    this.f2 = o.f2;
+    this.fn = o.fn;
+    return this;
+  }
+}
+class Kit$props_$Tag {
+  constructor(s = null, c = 0, o = 0, f = null, r = 0) {
+    this.s = s;
+    this.c = c;
+    this.o = o;
+    this.f = f;
+    this.r = r;
+  }
+  $c() { return new Kit$props_$Tag(this.s, this.c, this.o, this.f, this.r); }
+  $s(o) {
+    this.s = o.s;
+    this.c = o.c;
+    this.o = o.o;
+    this.f = o.f;
+    this.r = o.r;
+    return this;
+  }
+}
+class Kit$jersey$Bk {
+  constructor(c = 0, k = 0, r = new Kit_Rect()) {
+    this.c = c;
+    this.k = k;
+    this.r = r;
+  }
+  $c() { return new Kit$jersey$Bk(this.c, this.k, this.r.$c()); }
+  $s(o) {
+    this.c = o.c;
+    this.k = o.k;
+    this.r.$s(o.r);
+    return this;
+  }
+}
 let Kit$stringLights$c;
 let Kit$pennants$c;
 let Kit$crate$rc;
@@ -7831,6 +7933,34 @@ let Kit$shopRoom$wine;
 let Kit$shopRoom$tool;
 let Kit$shopRoom$sc;
 let Kit$storefront$bc;
+class Kit$city$B {
+  constructor(w = 0, b = new Kit_BStyle(), s = []) {
+    this.w = w;
+    this.b = b;
+    this.s = s;
+  }
+  $c() { return new Kit$city$B(this.w, this.b.$c(), this.s.slice()); }
+  $s(o) {
+    this.w = o.w;
+    this.b.$s(o.b);
+    this.s = o.s.slice();
+    return this;
+  }
+}
+class Kit$city$Bs {
+  constructor(x = 0, k = 0, e = 0) {
+    this.x = x;
+    this.k = k;
+    this.e = e;
+  }
+  $c() { return new Kit$city$Bs(this.x, this.k, this.e); }
+  $s(o) {
+    this.x = o.x;
+    this.k = o.k;
+    this.e = o.e;
+    return this;
+  }
+}
 let Kit$fascias$f;
 let Kit$shows$s;
 let Kit$inns$s;
@@ -7850,7 +7980,41 @@ let Kit$canopyDoor$cc;
 let Kit$flagpole$f;
 let Kit$roof$tar;
 let Kit$plazaFurniture$g;
+class Kit$pavement$Arc {
+  constructor(c = new vec2(), r = 0, a0 = 0, a1 = 0) {
+    this.c = c;
+    this.r = r;
+    this.a0 = a0;
+    this.a1 = a1;
+  }
+  $c() { return new Kit$pavement$Arc(this.c.$c(), this.r, this.a0, this.a1); }
+  $s(o) {
+    this.c.$s(o.c);
+    this.r = o.r;
+    this.a0 = o.a0;
+    this.a1 = o.a1;
+    return this;
+  }
+}
 let Kit$median$fc;
+class Kit$skateOld$R {
+  constructor(w = 0, c = 0, t = 0, f = 0, s = 0) {
+    this.w = w;
+    this.c = c;
+    this.t = t;
+    this.f = f;
+    this.s = s;
+  }
+  $c() { return new Kit$skateOld$R(this.w, this.c, this.t, this.f, this.s); }
+  $s(o) {
+    this.w = o.w;
+    this.c = o.c;
+    this.t = o.t;
+    this.f = o.f;
+    this.s = o.s;
+    return this;
+  }
+}
 let Kit$skateFar$lf;
 let Kit$sidewalkLife$lf;
 let Kit$paintWest$BL;
@@ -7876,6 +8040,22 @@ let Kit$wCarousel$hc;
 let Kit$bryant$lf;
 let Kit$convention$cc;
 let Kit$fall$c;
+class Kit$carrier$Pk {
+  constructor(x = 0, z = 0, a = 0, k = 0) {
+    this.x = x;
+    this.z = z;
+    this.a = a;
+    this.k = k;
+  }
+  $c() { return new Kit$carrier$Pk(this.x, this.z, this.a, this.k); }
+  $s(o) {
+    this.x = o.x;
+    this.z = o.z;
+    this.a = o.a;
+    this.k = o.k;
+    return this;
+  }
+}
 let Kit$carTint$c;
 let Kit$hitsRoad$w;
 let Kit$house$side;
@@ -7888,9 +8068,71 @@ let Kit$sailBoat$hc;
 let Kit$yard$cc;
 let Kit$gabled$side;
 let Kit$gabled$rf;
+class Kit$noiseWall$Run {
+  constructor(a = new vec2(), b = new vec2()) {
+    this.a = a;
+    this.b = b;
+  }
+  $c() { return new Kit$noiseWall$Run(this.a.$c(), this.b.$c()); }
+  $s(o) {
+    this.a.$s(o.a);
+    this.b.$s(o.b);
+    return this;
+  }
+}
 let Kit$horizon$hue;
 let Kit$council$fc;
+class Kit$paintJersey$T {
+  constructor(k = 0, s = null, font = null, bg = 0, fg = 0, w = 0, h = 0, sub = null) {
+    this.k = k;
+    this.s = s;
+    this.font = font;
+    this.bg = bg;
+    this.fg = fg;
+    this.w = w;
+    this.h = h;
+    this.sub = sub;
+  }
+  $c() { return new Kit$paintJersey$T(this.k, this.s, this.font, this.bg, this.fg, this.w, this.h, this.sub); }
+  $s(o) {
+    this.k = o.k;
+    this.s = o.s;
+    this.font = o.font;
+    this.bg = o.bg;
+    this.fg = o.fg;
+    this.w = o.w;
+    this.h = o.h;
+    this.sub = o.sub;
+    return this;
+  }
+}
 let Kit$paintJersey$say;
+class Kit$paintJersey$B {
+  constructor() {
+    this.k = 0;
+    this.s = null;
+    this.sub = null;
+    this.font = null;
+    this.bg = 0;
+    this.fg = 0;
+    this.trim = 0;
+    this.w = 0;
+    this.h = 0;
+  }
+  $c() { return new Kit$paintJersey$B().$s(this); }
+  $s(o) {
+    this.k = o.k;
+    this.s = o.s;
+    this.sub = o.sub;
+    this.font = o.font;
+    this.bg = o.bg;
+    this.fg = o.fg;
+    this.trim = o.trim;
+    this.w = o.w;
+    this.h = o.h;
+    return this;
+  }
+}
 let Kit$paintJersey$town;
 let Kit$paintJersey$s;
 let Kit$paintJersey$c;
@@ -10180,19 +10422,7 @@ class Kit_East {
       }
     }
     // the wrap-round marquee: bill boards, neon bands and a ceiling of bulbs
-    class Bx {
-      constructor(a = new vec3(), b = new vec3()) {
-        this.a = a;
-        this.b = b;
-      }
-      $c() { return new Bx(this.a.$c(), this.b.$c()); }
-      $s(o) {
-        this.a.$s(o.a);
-        this.b.$s(o.b);
-        return this;
-      }
-    }
-    for (const q of [new Bx(new vec3(625, 4.4, -264), new vec3(629.2, 7.3, Z1 + 3.6)), new Bx(new vec3(629.2, 4.4, Z1 - .2), new vec3(657, 7.3, Z1 + 3.6))]) {
+    for (const q of [new Kit_East$musicHall$Bx(new vec3(625, 4.4, -264), new vec3(629.2, 7.3, Z1 + 3.6)), new Kit_East$musicHall$Bx(new vec3(629.2, 4.4, Z1 - .2), new vec3(657, 7.3, Z1 + 3.6))]) {
       this.box(q.a, q.b, S_uint_Mat_float_float_float(0x1a1a20, M_METAL, .4, 0, .3), SF_METAL, true);
       for (let j = 0; j < 3; j++) {
         this.m.st.$s(Kit_East.lit((j === 1 ? 0x40b0ff : 0xff3a2a) >>> 0, .35));
@@ -11205,23 +11435,7 @@ class Kit_East {
   }
   slabTower(st, dk) {
     // the ramps climb from 44th Street on both sides and leave over 43rd
-    class Leg {
-      constructor(z0 = 0, z1 = 0, a = 0, b = 0) {
-        this.z0 = z0;
-        this.z1 = z1;
-        this.a = a;
-        this.b = b;
-      }
-      $c() { return new Leg(this.z0, this.z1, this.a, this.b); }
-      $s(o) {
-        this.z0 = o.z0;
-        this.z1 = o.z1;
-        this.a = o.a;
-        this.b = o.b;
-        return this;
-      }
-    }
-    for (const g of [new Leg(239, 249, this.C, .80), new Leg(249, 288, .80, 5.75), new Leg(288, 298, 5.75, Kit_East.DK)]) {
+    for (const g of [new Kit_East$slabTower$Leg(239, 249, this.C, .80), new Kit_East$slabTower$Leg(249, 288, .80, 5.75), new Kit_East$slabTower$Leg(288, 298, 5.75, Kit_East.DK)]) {
       this.rampLeg(1159, 1168, g.z0, g.z1, g.a, g.b, true, true);
       this.rampLeg(1299, 1308, g.z0, g.z1, g.a, g.b, true, true);
     }
@@ -13983,28 +14197,8 @@ class Kit_East {
       wl(false, 779, Math.max(z0, -1406.), zs);
     }
     // apartment houses facing the park beyond the last city block, plain backs behind them
-    class Lot {
-      constructor(a = 0, b = 0, h = 0, c = 0, style = 0, set = 0) {
-        this.a = a;
-        this.b = b;
-        this.h = h;
-        this.c = c;
-        this.style = style;
-        this.set = set;
-      }
-      $c() { return new Lot(this.a, this.b, this.h, this.c, this.style, this.set); }
-      $s(o) {
-        this.a = o.a;
-        this.b = o.b;
-        this.h = o.h;
-        this.c = o.c;
-        this.style = o.style;
-        this.set = o.set;
-        return this;
-      }
-    }
-    Kit_East$border$wst ??= [new Lot(-1134, -1099, 52, 0xb8a484, 1, 0), new Lot(-1210, -1146, 62, 0xb0a288, 1, -1), new Lot(-1286, -1222, 58, 0x8a5a44, 7, 0), new Lot(-1362, -1298, 70, 0xb8a68a, 1, -1), new Lot(-1440, -1374, 54, 0x9a7a5c, 1, 44)];
-    Kit_East$border$est ??= [new Lot(-1134, -1099, 46, 0xc4b89e, 1, 0), new Lot(-1210, -1146, 26, 0xc8c0ac, 1, 0), new Lot(-1286, -1222, 60, 0xbcae90, 1, 48), new Lot(-1362, -1298, 52, 0xa8947a, 2, 0), new Lot(-1440, -1374, 66, 0xc0b498, 1, 54)];
+    Kit_East$border$wst ??= [new Kit_East$border$Lot(-1134, -1099, 52, 0xb8a484, 1, 0), new Kit_East$border$Lot(-1210, -1146, 62, 0xb0a288, 1, -1), new Kit_East$border$Lot(-1286, -1222, 58, 0x8a5a44, 7, 0), new Kit_East$border$Lot(-1362, -1298, 70, 0xb8a68a, 1, -1), new Kit_East$border$Lot(-1440, -1374, 54, 0x9a7a5c, 1, 44)];
+    Kit_East$border$est ??= [new Kit_East$border$Lot(-1134, -1099, 46, 0xc4b89e, 1, 0), new Kit_East$border$Lot(-1210, -1146, 26, 0xc8c0ac, 1, 0), new Kit_East$border$Lot(-1286, -1222, 60, 0xbcae90, 1, 48), new Kit_East$border$Lot(-1362, -1298, 52, 0xa8947a, 2, 0), new Kit_East$border$Lot(-1440, -1374, 66, 0xc0b498, 1, 54)];
     for (let e = 0; e < 2; e++) {
       if (e ? E0 : W0) {
         for (let i = 0; i < 5; i++) {
@@ -15101,25 +15295,7 @@ class Kit {
       p.text("NOW WITH 32 RINGTONES", F_HELV, 24, 150, 60, 0xffffff, 270);
       p.text("borough wireless", F_HELV, 24, 150, 26, 0x22222c, 270);
     }));
-    class Bl {
-      constructor(s = null, bg = 0, fg = 0, ed = 0, f = null) {
-        this.s = s;
-        this.bg = bg;
-        this.fg = fg;
-        this.ed = ed;
-        this.f = f;
-      }
-      $c() { return new Bl(this.s, this.bg, this.fg, this.ed, this.f); }
-      $s(o) {
-        this.s = o.s;
-        this.bg = o.bg;
-        this.fg = o.fg;
-        this.ed = o.ed;
-        this.f = o.f;
-        return this;
-      }
-    }
-    const bl = [new Bl("RECORDS", 0x16161c, 0xf5a21c, 0xd8301f, F_FUTURA), new Bl("PIZZA", 0xc21d1d, 0xffffff, 0x1a7a3c, F_IMPACT), new Bl("LIQUORS", 0x40101c, 0xffe27a, 0xff4060, F_ROCK), new Bl("HOTEL", 0x14305c, 0xffffff, 0x60c0ff, F_COPPER), new Bl("TATTOO", 0x101010, 0xff3a30, 0xd8d8d8, F_COPPER), new Bl("DONUTS", 0xf4f0e4, 0xd8306a, 0xf28a30, F_ROCK), new Bl("PARKING", 0x1a7a3c, 0xffffff, 0xf5c518, F_COND), new Bl("COMICS", 0x1f3f9a, 0xffe04a, 0xd8301f, F_IMPACT)];
+    const bl = [new Kit$props_$Bl("RECORDS", 0x16161c, 0xf5a21c, 0xd8301f, F_FUTURA), new Kit$props_$Bl("PIZZA", 0xc21d1d, 0xffffff, 0x1a7a3c, F_IMPACT), new Kit$props_$Bl("LIQUORS", 0x40101c, 0xffe27a, 0xff4060, F_ROCK), new Kit$props_$Bl("HOTEL", 0x14305c, 0xffffff, 0x60c0ff, F_COPPER), new Kit$props_$Bl("TATTOO", 0x101010, 0xff3a30, 0xd8d8d8, F_COPPER), new Kit$props_$Bl("DONUTS", 0xf4f0e4, 0xd8306a, 0xf28a30, F_ROCK), new Kit$props_$Bl("PARKING", 0x1a7a3c, 0xffffff, 0xf5c518, F_COND), new Kit$props_$Bl("COMICS", 0x1f3f9a, 0xffe04a, 0xd8301f, F_IMPACT)];
     for (let i = 0; i < 8; i++) {
       Kit.tBlade[i].$s(A.add(130, 460, (p) => {
         p.all(bl[i].bg);
@@ -15165,29 +15341,7 @@ class Kit {
       p.text("MENUS", F_COND, 22, 99, 345, 0xb3141b, 70);
       p.text("ZEPH", F_CHALK, 58, 96, 140, 0xf0f0f0, 150, 0, 0, 0, .1);
     }));
-    class Ad {
-      constructor(a = null, b = null, c = null, bg = 0, f1 = 0, f2 = 0, fn = null) {
-        this.a = a;
-        this.b = b;
-        this.c = c;
-        this.bg = bg;
-        this.f1 = f1;
-        this.f2 = f2;
-        this.fn = fn;
-      }
-      $c() { return new Ad(this.a, this.b, this.c, this.bg, this.f1, this.f2, this.fn); }
-      $s(o) {
-        this.a = o.a;
-        this.b = o.b;
-        this.c = o.c;
-        this.bg = o.bg;
-        this.f1 = o.f1;
-        this.f2 = o.f2;
-        this.fn = o.fn;
-        return this;
-      }
-    }
-    const ads = [new Ad("1000 HOURS FREE", "GET ONLINE!", "blazing 56K dial-up", 0x1846a0, 0xffe04a, 0xffffff, F_FUTURA), new Ad("MP3 PLAYER", "64 MEGABYTES", "holds almost 20 songs", 0xf2f2ee, 0xd8301f, 0x222222, F_HELV), new Ad("BLOCK PARTY", "SAT OCT 12 2002", "DJs - skate jam - open hydrant", 0xe85d22, 0xfff3d0, 0x181818, F_IMPACT), new Ad("FRESH KICKS", "NINTH AVE.", "fat laces included", 0x1b1b1b, 0xf5c518, 0xffffff, F_IMPACT), new Ad("DVD IS HERE", "BE KIND, REWIND", "(still renting VHS)", 0x6a1b7a, 0x7df0d0, 0xffffff, F_ROCK), new Ad("MANGO SODA", "ICE COLD", "50c", 0xf4a51c, 0xb3141b, 0xffffff, F_BRUSH), new Ad("DOG DAYS", "SUMMER MIXTAPE", "vol. 6 out now", 0xb3141b, 0xffffff, 0xf5c518, F_FUTURA), new Ad("LUCKY LOTTO", "$14 MILLION", "hey, you never know", 0x0d6b3a, 0xffe04a, 0xffffff, F_COPPER)];
+    const ads = [new Kit$props_$Ad("1000 HOURS FREE", "GET ONLINE!", "blazing 56K dial-up", 0x1846a0, 0xffe04a, 0xffffff, F_FUTURA), new Kit$props_$Ad("MP3 PLAYER", "64 MEGABYTES", "holds almost 20 songs", 0xf2f2ee, 0xd8301f, 0x222222, F_HELV), new Kit$props_$Ad("BLOCK PARTY", "SAT OCT 12 2002", "DJs - skate jam - open hydrant", 0xe85d22, 0xfff3d0, 0x181818, F_IMPACT), new Kit$props_$Ad("FRESH KICKS", "NINTH AVE.", "fat laces included", 0x1b1b1b, 0xf5c518, 0xffffff, F_IMPACT), new Kit$props_$Ad("DVD IS HERE", "BE KIND, REWIND", "(still renting VHS)", 0x6a1b7a, 0x7df0d0, 0xffffff, F_ROCK), new Kit$props_$Ad("MANGO SODA", "ICE COLD", "50c", 0xf4a51c, 0xb3141b, 0xffffff, F_BRUSH), new Kit$props_$Ad("DOG DAYS", "SUMMER MIXTAPE", "vol. 6 out now", 0xb3141b, 0xffffff, 0xf5c518, F_FUTURA), new Kit$props_$Ad("LUCKY LOTTO", "$14 MILLION", "hey, you never know", 0x0d6b3a, 0xffe04a, 0xffffff, F_COPPER)];
     for (let i = 0; i < 8; i++) {
       Kit.tAds[i].$s(A.add(500, 242, (p) => {
         const q = ads[i];
@@ -15288,25 +15442,7 @@ class Kit {
         }
       }));
     }
-    class Tag {
-      constructor(s = null, c = 0, o = 0, f = null, r = 0) {
-        this.s = s;
-        this.c = c;
-        this.o = o;
-        this.f = f;
-        this.r = r;
-      }
-      $c() { return new Tag(this.s, this.c, this.o, this.f, this.r); }
-      $s(o) {
-        this.s = o.s;
-        this.c = o.c;
-        this.o = o.o;
-        this.f = o.f;
-        this.r = o.r;
-        return this;
-      }
-    }
-    const tg = [new Tag("KROM", 0x3ad0e8, 0x10103a, F_MARK, .08), new Tag("ZEPH 1", 0xf23c78, 0x2a0a20, F_CHALK, -.05), new Tag("SK8 NYC", 0xf7d02c, 0x1a1a1a, F_MARK, .03), new Tag("OLLIE", 0x7ee04a, 0x103010, F_FUTURA, -.06), new Tag("DUSK", 0xb070ff, 0x180830, F_IMPACT, .1), new Tag("TRE 02", 0xff7a2a, 0x2a1000, F_MARK, -.1), new Tag("no comply", 0xf0f0f0, 0x202020, F_BRUSH, .05), new Tag("RAD!", 0xe23030, 0xffffff, F_FUTURA, .12)];
+    const tg = [new Kit$props_$Tag("KROM", 0x3ad0e8, 0x10103a, F_MARK, .08), new Kit$props_$Tag("ZEPH 1", 0xf23c78, 0x2a0a20, F_CHALK, -.05), new Kit$props_$Tag("SK8 NYC", 0xf7d02c, 0x1a1a1a, F_MARK, .03), new Kit$props_$Tag("OLLIE", 0x7ee04a, 0x103010, F_FUTURA, -.06), new Kit$props_$Tag("DUSK", 0xb070ff, 0x180830, F_IMPACT, .1), new Kit$props_$Tag("TRE 02", 0xff7a2a, 0x2a1000, F_MARK, -.1), new Kit$props_$Tag("no comply", 0xf0f0f0, 0x202020, F_BRUSH, .05), new Kit$props_$Tag("RAD!", 0xe23030, 0xffffff, F_FUTURA, .12)];
     for (let i = 0; i < 8; i++) {
       Kit.tTags[i].$s(A.add(480, 200, (p) => {
         p.text(tg[i].s, tg[i].f, 150, 244, 94, 0x000000, 400, 0, 0x000000, 26, tg[i].r);
@@ -15930,28 +16066,14 @@ class Kit {
       }
     }
     // blocks
-    class Bk {
-      constructor(c = 0, k = 0, r = new Kit_Rect()) {
-        this.c = c;
-        this.k = k;
-        this.r = r;
-      }
-      $c() { return new Bk(this.c, this.k, this.r.$c()); }
-      $s(o) {
-        this.c = o.c;
-        this.k = o.k;
-        this.r.$s(o.r);
-        return this;
-      }
-    }
     let bk = [];
     for (let k = 0; k < 9; k++) {
       const a = NJ_ST[k] + HW;
       const b = NJ_ST[k + 1] - HW;
-      bk.push(new Bk(0, k, new Kit_Rect(NJ_AV[1] + HW, NJ_AV[0] - HW, k === 2 ? BR_Z + TOLL_HW : a, k === 1 ? BR_Z - TOLL_HW : b)));
-      bk.push(new Bk(1, k, new Kit_Rect(NJ_AV[2] + HW, NJ_AV[1] - HW, a, b)));
-      bk.push(new Bk(2, k, new Kit_Rect(-1960, NJ_AV[2] - HW, k === 0 ? ZN : k === 2 ? BR_Z + 8 : k === 1 ? NJ_ST[1] : NJ_ST[k], k === 1 ? BR_Z - 8 : k === 8 ? ZS : NJ_ST[k + 1])));
-      bk.push(new Bk(3, k, new Kit_Rect(NJ_AV[0] + HW, xe, k === 0 ? ZN : k === 2 ? BR_Z + BR_HW : k === 4 ? NJ_ST[4] + 5 : k === 8 ? NJ_ST[8] + HW : NJ_ST[k], k === 1 ? BR_Z - BR_HW : k === 3 ? NJ_ST[4] - 5 : k === 7 ? NJ_ST[8] - HW : k === 8 ? ZS : NJ_ST[k + 1])));
+      bk.push(new Kit$jersey$Bk(0, k, new Kit_Rect(NJ_AV[1] + HW, NJ_AV[0] - HW, k === 2 ? BR_Z + TOLL_HW : a, k === 1 ? BR_Z - TOLL_HW : b)));
+      bk.push(new Kit$jersey$Bk(1, k, new Kit_Rect(NJ_AV[2] + HW, NJ_AV[1] - HW, a, b)));
+      bk.push(new Kit$jersey$Bk(2, k, new Kit_Rect(-1960, NJ_AV[2] - HW, k === 0 ? ZN : k === 2 ? BR_Z + 8 : k === 1 ? NJ_ST[1] : NJ_ST[k], k === 1 ? BR_Z - 8 : k === 8 ? ZS : NJ_ST[k + 1])));
+      bk.push(new Kit$jersey$Bk(3, k, new Kit_Rect(NJ_AV[0] + HW, xe, k === 0 ? ZN : k === 2 ? BR_Z + BR_HW : k === 4 ? NJ_ST[4] + 5 : k === 8 ? NJ_ST[8] + HW : NJ_ST[k], k === 1 ? BR_Z - BR_HW : k === 3 ? NJ_ST[4] - 5 : k === 7 ? NJ_ST[8] - HW : k === 8 ? ZS : NJ_ST[k + 1])));
     }
     for (const q of bk) {
       const b = q.r;
@@ -19858,28 +19980,14 @@ class Kit {
   city() {
     const E = new vec3(1, 0, 0);
     const S_ = new vec3(0, 0, 1);
-    class B {
-      constructor(w = 0, b = new Kit_BStyle(), s = []) {
-        this.w = w;
-        this.b = b;
-        this.s = s;
-      }
-      $c() { return new B(this.w, this.b.$c(), this.s.slice()); }
-      $s(o) {
-        this.w = o.w;
-        this.b.$s(o.b);
-        this.s = o.s.slice();
-        return this;
-      }
-    }
-    let north = [new B(14, new Kit_BStyle(0x8a4632, 0xb8a88c, M_BRICK, 4, 3.4, 0, true, true), [18, 9]), new B(12, new Kit_BStyle(0x5a3a30, 0xc8bca4, M_BRICK, 5, 3.0, 0, true, false), [-1, 4]), new B(16, new Kit_BStyle(0xb9ae98, 0xd4cab4, M_STONE, 5, 3.2, 2, false, true), [13, 6]), new B(15, new Kit_BStyle(0x3f5a58, 0x7a9a94, M_PLAIN, 4, 3.0, 1, false, false), [3, 11]), new B(13, new Kit_BStyle(0x9c5238, 0xcabfa4, M_BRICK, 5, 3.25, 0, true, true), [1, 15]), new B(14, new Kit_BStyle(0xc7a27a, 0xe0d2b4, M_BRICK, 4, 3.5, 0, true, false), [0, 2]), new B(14, new Kit_BStyle(0x74382c, 0xb0a08a, M_BRICK, 6, 3.5, 0, true, true), [5, 16]), new B(13, new Kit_BStyle(0xcfc8b8, 0xe8e2d2, M_PLAIN, 4, 3.2, 1, false, false), [7, 12]), new B(14, new Kit_BStyle(0x6a4438, 0x8c7c6a, M_BRICK, 4, 4.6, 3, false, true), []), new B(13, new Kit_BStyle(0x935040, 0xc4b69c, M_BRICK, 5, 3.2, 0, true, false), [8, 14]), new B(12, new Kit_BStyle(0xa89a84, 0xcabea6, M_STONE, 6, 3.0, 2, false, false), [19, 10])];
+    let north = [new Kit$city$B(14, new Kit_BStyle(0x8a4632, 0xb8a88c, M_BRICK, 4, 3.4, 0, true, true), [18, 9]), new Kit$city$B(12, new Kit_BStyle(0x5a3a30, 0xc8bca4, M_BRICK, 5, 3.0, 0, true, false), [-1, 4]), new Kit$city$B(16, new Kit_BStyle(0xb9ae98, 0xd4cab4, M_STONE, 5, 3.2, 2, false, true), [13, 6]), new Kit$city$B(15, new Kit_BStyle(0x3f5a58, 0x7a9a94, M_PLAIN, 4, 3.0, 1, false, false), [3, 11]), new Kit$city$B(13, new Kit_BStyle(0x9c5238, 0xcabfa4, M_BRICK, 5, 3.25, 0, true, true), [1, 15]), new Kit$city$B(14, new Kit_BStyle(0xc7a27a, 0xe0d2b4, M_BRICK, 4, 3.5, 0, true, false), [0, 2]), new Kit$city$B(14, new Kit_BStyle(0x74382c, 0xb0a08a, M_BRICK, 6, 3.5, 0, true, true), [5, 16]), new Kit$city$B(13, new Kit_BStyle(0xcfc8b8, 0xe8e2d2, M_PLAIN, 4, 3.2, 1, false, false), [7, 12]), new Kit$city$B(14, new Kit_BStyle(0x6a4438, 0x8c7c6a, M_BRICK, 4, 4.6, 3, false, true), []), new Kit$city$B(13, new Kit_BStyle(0x935040, 0xc4b69c, M_BRICK, 5, 3.2, 0, true, false), [8, 14]), new Kit$city$B(12, new Kit_BStyle(0xa89a84, 0xcabea6, M_STONE, 6, 3.0, 2, false, false), [19, 10])];
     let x = -75;
     let sd = 11;
     for (const b of north) {
       this.building(new vec3(x, CURB, -11.5), E, S_, b.w, b.b, b.s, sd++);
       x += b.w;
     }
-    let rear = [new B(15, new Kit_BStyle(0x7c4030, 0xb0a08a, M_BRICK, 2, 3.7, 0, true, false), []), new B(14, new Kit_BStyle(0xb09a7c, 0xd0c4a8, M_BRICK, 3, 3.4, 0, false, true), []), new B(15, new Kit_BStyle(0x5c3830, 0x9a8a76, M_BRICK, 2, 4.6, 3, false, false), []), new B(14, new Kit_BStyle(0x94543c, 0xc4b69c, M_BRICK, 3, 3.4, 0, true, true), []), new B(16, new Kit_BStyle(0x8a8276, 0xb4ac9c, M_STONE, 2, 3.2, 2, false, false), []), new B(14, new Kit_BStyle(0x6e3a2e, 0xb0a08a, M_BRICK, 3, 3.4, 0, true, false), [])];
+    let rear = [new Kit$city$B(15, new Kit_BStyle(0x7c4030, 0xb0a08a, M_BRICK, 2, 3.7, 0, true, false), []), new Kit$city$B(14, new Kit_BStyle(0xb09a7c, 0xd0c4a8, M_BRICK, 3, 3.4, 0, false, true), []), new Kit$city$B(15, new Kit_BStyle(0x5c3830, 0x9a8a76, M_BRICK, 2, 4.6, 3, false, false), []), new Kit$city$B(14, new Kit_BStyle(0x94543c, 0xc4b69c, M_BRICK, 3, 3.4, 0, true, true), []), new Kit$city$B(16, new Kit_BStyle(0x8a8276, 0xb4ac9c, M_STONE, 2, 3.2, 2, false, false), []), new Kit$city$B(14, new Kit_BStyle(0x6e3a2e, 0xb0a08a, M_BRICK, 3, 3.4, 0, true, false), [])];
     x = 44;
     for (const b of rear) {
       this.building(new vec3(x, CURB, 45), op_sub_vec3(E), op_sub_vec3(S_), b.w, b.b, b.s, sd++, 14);
@@ -19893,21 +20001,7 @@ class Kit {
     this.backs();
     {
       const m = this.facade(new vec3(0, CURB, -11.5), E, S_);
-      class Bs {
-        constructor(x = 0, k = 0, e = 0) {
-          this.x = x;
-          this.k = k;
-          this.e = e;
-        }
-        $c() { return new Bs(this.x, this.k, this.e); }
-        $s(o) {
-          this.x = o.x;
-          this.k = o.k;
-          this.e = o.e;
-          return this;
-        }
-      }
-      for (const b of [new Bs(-17.5, 0, 0xd8301f), new Bs(-5.4, 5, 0xf28a30), new Bs(8.6, 1, 0x1a7a3c), new Bs(22.6, 3, 0x60c0ff), new Bs(49.5, 6, 0xf5c518), new Bs(62.6, 2, 0xff4060), new Bs(63.5, 7, 0xd8301f)]) {
+      for (const b of [new Kit$city$Bs(-17.5, 0, 0xd8301f), new Kit$city$Bs(-5.4, 5, 0xf28a30), new Kit$city$Bs(8.6, 1, 0x1a7a3c), new Kit$city$Bs(22.6, 3, 0x60c0ff), new Kit$city$Bs(49.5, 6, 0xf5c518), new Kit$city$Bs(62.6, 2, 0xff4060), new Kit$city$Bs(63.5, 7, 0xd8301f)]) {
         this.bladeSign(m, b.x, 5.0 + (b.k === 3 ? 3.3 : 0), .92, 3.25, Kit.tBlade[b.k], b.e);
       }
       Kit.decal(m, new vec3(.3, 7.75, 1.13), new vec3(2.6, 0, 0), new vec3(0, 1.36, 0), Kit.tFlag);
@@ -24077,23 +24171,7 @@ class Kit {
     const P = (q, y) => new vec3(q.x, y, q.y);
     let cut0 = repeat(n, () => 0);
     let cut1 = repeat(n, () => 0);
-    class Arc {
-      constructor(c = new vec2(), r = 0, a0 = 0, a1 = 0) {
-        this.c = c;
-        this.r = r;
-        this.a0 = a0;
-        this.a1 = a1;
-      }
-      $c() { return new Arc(this.c.$c(), this.r, this.a0, this.a1); }
-      $s(o) {
-        this.c.$s(o.c);
-        this.r = o.r;
-        this.a0 = o.a0;
-        this.a1 = o.a1;
-        return this;
-      }
-    }
-    let arc = repeat(n, () => new Arc());
+    let arc = repeat(n, () => new Kit$pavement$Arc());
     for (let i = 0; i < n; i++) {
       const p = ss[(i + n - 1) % n];
       const q = ss[i];
@@ -24106,7 +24184,7 @@ class Kit {
         rr = t / Math.tan(turn * .5);
       }
       const c = op_sub_vec2_vec2(op_add_vec2_vec2(q.a, op_mul_vec2_float(q.d, t)), op_mul_vec2_float(q.n, rr));
-      arc[i].$s(new Arc(c.$c(), rr, Math.atan2(p.n.y, p.n.x), 0));
+      arc[i].$s(new Kit$pavement$Arc(c.$c(), rr, Math.atan2(p.n.y, p.n.x), 0));
       arc[i].a1 = arc[i].a0 - turn;
       cut1[(i + n - 1) % n] = t;
       cut0[i] = t;
@@ -24500,31 +24578,13 @@ class Kit {
       l.tier.push(t.$c());
       o.push(l.$c());
     };
-    class R {
-      constructor(w = 0, c = 0, t = 0, f = 0, s = 0) {
-        this.w = w;
-        this.c = c;
-        this.t = t;
-        this.f = f;
-        this.s = s;
-      }
-      $c() { return new R(this.w, this.c, this.t, this.f, this.s); }
-      $s(o) {
-        this.w = o.w;
-        this.c = o.c;
-        this.t = o.t;
-        this.f = o.f;
-        this.s = o.s;
-        return this;
-      }
-    }
     let x = -75;
-    for (const r of [new R(14, 0x8a4632, 0xb8a88c, 4, 0), new R(12, 0x5a3a30, 0xc8bca4, 5, 0), new R(16, 0xb9ae98, 0xd4cab4, 5, 1), new R(15, 0x3f5a58, 0x7a9a94, 4, 6), new R(13, 0x9c5238, 0xcabfa4, 5, 0), new R(14, 0xc7a27a, 0xe0d2b4, 4, 0), new R(14, 0x74382c, 0xb0a08a, 6, 0), new R(13, 0xcfc8b8, 0xe8e2d2, 4, 6), new R(14, 0x6a4438, 0x8c7c6a, 4, 6), new R(13, 0x935040, 0xc4b69c, 5, 0), new R(12, 0xa89a84, 0xcabea6, 6, 1)]) {
+    for (const r of [new Kit$skateOld$R(14, 0x8a4632, 0xb8a88c, 4, 0), new Kit$skateOld$R(12, 0x5a3a30, 0xc8bca4, 5, 0), new Kit$skateOld$R(16, 0xb9ae98, 0xd4cab4, 5, 1), new Kit$skateOld$R(15, 0x3f5a58, 0x7a9a94, 4, 6), new Kit$skateOld$R(13, 0x9c5238, 0xcabfa4, 5, 0), new Kit$skateOld$R(14, 0xc7a27a, 0xe0d2b4, 4, 0), new Kit$skateOld$R(14, 0x74382c, 0xb0a08a, 6, 0), new Kit$skateOld$R(13, 0xcfc8b8, 0xe8e2d2, 4, 6), new Kit$skateOld$R(14, 0x6a4438, 0x8c7c6a, 4, 6), new Kit$skateOld$R(13, 0x935040, 0xc4b69c, 5, 0), new Kit$skateOld$R(12, 0xa89a84, 0xcabea6, 6, 1)]) {
       add(x, x + r.w, -27.5, -11.5, r.c, r.t, r.f, r.s, true);
       x += r.w;
     }
     x = 44;
-    for (const r of [new R(15, 0x7c4030, 0xb0a08a, 2, 0), new R(14, 0xb09a7c, 0xd0c4a8, 3, 0), new R(15, 0x5c3830, 0x9a8a76, 2, 6), new R(14, 0x94543c, 0xc4b69c, 3, 0), new R(16, 0x8a8276, 0xb4ac9c, 2, 1), new R(14, 0x6e3a2e, 0xb0a08a, 3, 0)]) {
+    for (const r of [new Kit$skateOld$R(15, 0x7c4030, 0xb0a08a, 2, 0), new Kit$skateOld$R(14, 0xb09a7c, 0xd0c4a8, 3, 0), new Kit$skateOld$R(15, 0x5c3830, 0x9a8a76, 2, 6), new Kit$skateOld$R(14, 0x94543c, 0xc4b69c, 3, 0), new Kit$skateOld$R(16, 0x8a8276, 0xb4ac9c, 2, 1), new Kit$skateOld$R(14, 0x6e3a2e, 0xb0a08a, 3, 0)]) {
       add(x - r.w, x, 45, 59, r.c, r.t, r.f, r.s, false);
       x -= r.w;
     }
@@ -30846,23 +30906,7 @@ class Kit {
     for (let k = 0; k < 2; k++) {
       Kit.decal(m, new vec3(ix + (k ? 25. : 1), Y + 2.6, k ? -16.65 : -9.95), new vec3(k ? -10. : 10, 0, 0), new vec3(0, 2.4, 0), Kit.tSay[1]);
     }
-    class Pk {
-      constructor(x = 0, z = 0, a = 0, k = 0) {
-        this.x = x;
-        this.z = z;
-        this.a = a;
-        this.k = k;
-      }
-      $c() { return new Pk(this.x, this.z, this.a, this.k); }
-      $s(o) {
-        this.x = o.x;
-        this.z = o.z;
-        this.a = o.a;
-        this.k = o.k;
-        return this;
-      }
-    }
-    for (const q of [new Pk(L * .70, 16.6, -2.6, 0), new Pk(L * .30, -11, -.4, 1), new Pk(L * .21, -11, -.4, 1), new Pk(L * .60, 15.6, -2.6, 0), new Pk(L * .50, 16.6, -2.6, 0), new Pk(L * .40, 16.6, -2.6, 1)]) {
+    for (const q of [new Kit$carrier$Pk(L * .70, 16.6, -2.6, 0), new Kit$carrier$Pk(L * .30, -11, -.4, 1), new Kit$carrier$Pk(L * .21, -11, -.4, 1), new Kit$carrier$Pk(L * .60, 15.6, -2.6, 0), new Kit$carrier$Pk(L * .50, 16.6, -2.6, 0), new Kit$carrier$Pk(L * .40, 16.6, -2.6, 1)]) {
       this.jet(W_(new vec3(q.x, Y, q.z)), PI + q.a, q.k, fine);
     }
     this.helicopter(W_(new vec3(L * .12, Y, 9.5)), 2.2, 0x6a7a5a, 0x5a6a4c, fine);
@@ -34413,19 +34457,7 @@ class Kit {
     const X = MAP_X0 - 6;
     const Z0 = MAP_Z0 - 4;
     const Z1 = MAP_Z1 + 4;
-    class Run {
-      constructor(a = new vec2(), b = new vec2()) {
-        this.a = a;
-        this.b = b;
-      }
-      $c() { return new Run(this.a.$c(), this.b.$c()); }
-      $s(o) {
-        this.a.$s(o.a);
-        this.b.$s(o.b);
-        return this;
-      }
-    }
-    for (const q of [new Run(new vec2(X, Z1), new vec2(X, Z0)), new Run(new vec2(X, Z0), new vec2(NJ_SHORE, Z0)), new Run(new vec2(NJ_SHORE, Z1), new vec2(X, Z1))]) {
+    for (const q of [new Kit$noiseWall$Run(new vec2(X, Z1), new vec2(X, Z0)), new Kit$noiseWall$Run(new vec2(X, Z0), new vec2(NJ_SHORE, Z0)), new Kit$noiseWall$Run(new vec2(NJ_SHORE, Z1), new vec2(X, Z1))]) {
       const d = norm_vec2(op_sub_vec2_vec2(q.b, q.a));
       const L = len_vec2(op_sub_vec2_vec2(q.b, q.a));
       const n = roundAway(L / 5) | 0;
@@ -35011,31 +35043,7 @@ class Kit {
       p.text("A.D.  MCMXXXI", F_COPPER, 44, 450, 34, 0x6e6452);
     }));
     // plain lettering: text, face, ground, letters, and a second line
-    class T {
-      constructor(k = 0, s = null, font = null, bg = 0, fg = 0, w = 0, h = 0, sub = null) {
-        this.k = k;
-        this.s = s;
-        this.font = font;
-        this.bg = bg;
-        this.fg = fg;
-        this.w = w;
-        this.h = h;
-        this.sub = sub;
-      }
-      $c() { return new T(this.k, this.s, this.font, this.bg, this.fg, this.w, this.h, this.sub); }
-      $s(o) {
-        this.k = o.k;
-        this.s = o.s;
-        this.font = o.font;
-        this.bg = o.bg;
-        this.fg = o.fg;
-        this.w = o.w;
-        this.h = o.h;
-        this.sub = o.sub;
-        return this;
-      }
-    }
-    Kit$paintJersey$say ??= [new T(1, "USS VIGILANCE", F_ROCK, 0x1f2f55, 0xf4f0e4, 500, 104, "SEA AIR AND SPACE MUSEUM"), new T(2, "11", F_HELV, 0, 0xf0ece2, 200, 200, null), new T(3, "NO STEP", F_HELV, 0xb01c1c, 0xffffff, 120, 30, null), new T(4, "577", F_HELV, 0, 0xe8e4d8, 220, 76, null), new T(5, "AEROLINEA ATLANTICA", F_FUTURA, 0, 0x1f3f7a, 620, 44, null), new T(6, "MERIDIAN STAR", F_COPPER, 0, 0xf4f0e4, 520, 56, null), new T(7, "PASSENGER SHIP TERMINAL", F_HELV, 0x2f5f86, 0xf4f4ee, 800, 54, null), new T(8, "HUDSON TEES", F_IMPACT, 0x16402c, 0xf7e27a, 800, 62, null), new T(9, "MIDTOWN HELIPORT", F_HELV, 0x1f3f7a, 0xffffff, 540, 46, null), new T(10, "W 60 ST YARDS", F_ROCK, 0, 0xc8b8a0, 420, 64, null), new T(11, "MARINE TRANSFER STATION", F_COND, 0x3c5a4a, 0xe8e4d8, 560, 54, null), new T(12, "PIER 94  EXPO HALL", F_FUTURA, 0x2a2a30, 0xffffff, 700, 44, null), new T(13, "MARINE COMPANY 4", F_ROCK, 0x8a1c1c, 0xf7d95a, 440, 44, null), new T(14, "FIRE BOAT", F_HELV, 0, 0xffffff, 400, 46, null), new T(15, "USS VIGILANCE", F_HELV, 0x1f2f55, 0xf4f0e4, 420, 92, "ADULTS $14  KIDS $7  VETS FREE"), new T(16, "HARBOR RING CRUISES", F_FUTURA, 0x2a7a4a, 0xffffff, 560, 64, null), new T(17, "THE RUSTY ANCHOR", F_BRUSH, 0x20303a, 0xffd060, 480, 46, null), new T(18, "TRANS-HUDSON FERRY", F_HELV, 0x1f3f8a, 0xffffff, 640, 46, null), new T(19, "TRANS-HUDSON", F_HELV, 0, 0x1f3f8a, 480, 54, null), new T(20, "TOW POUND  CASH ONLY", F_COND, 0xf2c21a, 0x141414, 560, 36, null), new T(22, "WORLD COUNCIL", F_COPPER, 0, 0x5a5444, 480, 48, null), new T(21, "ELEVENTH AV COLD STORAGE", F_ROCK, 0, 0xe8dcc0, 700, 42, null), new T(32, "KESTREL LINE", F_HELV, 0, 0xf4f4ee, 300, 60, null), new T(33, "OROSUN", F_IMPACT, 0, 0xf7e27a, 300, 60, null), new T(34, "NORDHAV", F_HELV, 0, 0xffffff, 300, 60, null), new T(35, "BLUE CAPE", F_FUTURA, 0, 0xd8ecff, 300, 60, null), new T(36, "TRANSPAC 7", F_COND, 0, 0xf4f4ee, 300, 60, null), new T(37, "MARISOL", F_BRUSH, 0, 0xffffff, 300, 60, null)];
+    Kit$paintJersey$say ??= [new Kit$paintJersey$T(1, "USS VIGILANCE", F_ROCK, 0x1f2f55, 0xf4f0e4, 500, 104, "SEA AIR AND SPACE MUSEUM"), new Kit$paintJersey$T(2, "11", F_HELV, 0, 0xf0ece2, 200, 200, null), new Kit$paintJersey$T(3, "NO STEP", F_HELV, 0xb01c1c, 0xffffff, 120, 30, null), new Kit$paintJersey$T(4, "577", F_HELV, 0, 0xe8e4d8, 220, 76, null), new Kit$paintJersey$T(5, "AEROLINEA ATLANTICA", F_FUTURA, 0, 0x1f3f7a, 620, 44, null), new Kit$paintJersey$T(6, "MERIDIAN STAR", F_COPPER, 0, 0xf4f0e4, 520, 56, null), new Kit$paintJersey$T(7, "PASSENGER SHIP TERMINAL", F_HELV, 0x2f5f86, 0xf4f4ee, 800, 54, null), new Kit$paintJersey$T(8, "HUDSON TEES", F_IMPACT, 0x16402c, 0xf7e27a, 800, 62, null), new Kit$paintJersey$T(9, "MIDTOWN HELIPORT", F_HELV, 0x1f3f7a, 0xffffff, 540, 46, null), new Kit$paintJersey$T(10, "W 60 ST YARDS", F_ROCK, 0, 0xc8b8a0, 420, 64, null), new Kit$paintJersey$T(11, "MARINE TRANSFER STATION", F_COND, 0x3c5a4a, 0xe8e4d8, 560, 54, null), new Kit$paintJersey$T(12, "PIER 94  EXPO HALL", F_FUTURA, 0x2a2a30, 0xffffff, 700, 44, null), new Kit$paintJersey$T(13, "MARINE COMPANY 4", F_ROCK, 0x8a1c1c, 0xf7d95a, 440, 44, null), new Kit$paintJersey$T(14, "FIRE BOAT", F_HELV, 0, 0xffffff, 400, 46, null), new Kit$paintJersey$T(15, "USS VIGILANCE", F_HELV, 0x1f2f55, 0xf4f0e4, 420, 92, "ADULTS $14  KIDS $7  VETS FREE"), new Kit$paintJersey$T(16, "HARBOR RING CRUISES", F_FUTURA, 0x2a7a4a, 0xffffff, 560, 64, null), new Kit$paintJersey$T(17, "THE RUSTY ANCHOR", F_BRUSH, 0x20303a, 0xffd060, 480, 46, null), new Kit$paintJersey$T(18, "TRANS-HUDSON FERRY", F_HELV, 0x1f3f8a, 0xffffff, 640, 46, null), new Kit$paintJersey$T(19, "TRANS-HUDSON", F_HELV, 0, 0x1f3f8a, 480, 54, null), new Kit$paintJersey$T(20, "TOW POUND  CASH ONLY", F_COND, 0xf2c21a, 0x141414, 560, 36, null), new Kit$paintJersey$T(22, "WORLD COUNCIL", F_COPPER, 0, 0x5a5444, 480, 48, null), new Kit$paintJersey$T(21, "ELEVENTH AV COLD STORAGE", F_ROCK, 0, 0xe8dcc0, 700, 42, null), new Kit$paintJersey$T(32, "KESTREL LINE", F_HELV, 0, 0xf4f4ee, 300, 60, null), new Kit$paintJersey$T(33, "OROSUN", F_IMPACT, 0, 0xf7e27a, 300, 60, null), new Kit$paintJersey$T(34, "NORDHAV", F_HELV, 0, 0xffffff, 300, 60, null), new Kit$paintJersey$T(35, "BLUE CAPE", F_FUTURA, 0, 0xd8ecff, 300, 60, null), new Kit$paintJersey$T(36, "TRANSPAC 7", F_COND, 0, 0xf4f4ee, 300, 60, null), new Kit$paintJersey$T(37, "MARISOL", F_BRUSH, 0, 0xffffff, 300, 60, null)];
     for (const t of Kit$paintJersey$say) {
       Kit.tSay[t.k].$s(A.add(t.w, t.h, (p) => {
         if (t.bg) {
@@ -35051,33 +35059,7 @@ class Kit {
     }
     G(9, [new Pair("JERSEY TURNPIKE", 48), new Pair("Pay Toll Ahead   West  South", 34)], "TRUCKS KEEP RIGHT");
     // the town's shop fronts and signs: name, second line, face, ground, letters, trim, script size
-    class B {
-      constructor() {
-        this.k = 0;
-        this.s = null;
-        this.sub = null;
-        this.font = null;
-        this.bg = 0;
-        this.fg = 0;
-        this.trim = 0;
-        this.w = 0;
-        this.h = 0;
-      }
-      $c() { return new B().$s(this); }
-      $s(o) {
-        this.k = o.k;
-        this.s = o.s;
-        this.sub = o.sub;
-        this.font = o.font;
-        this.bg = o.bg;
-        this.fg = o.fg;
-        this.trim = o.trim;
-        this.w = o.w;
-        this.h = o.h;
-        return this;
-      }
-    }
-    Kit$paintJersey$town ??= [Object.assign(new B(), {k: 0, s: "PALCO", sub: null, font: F_IMPACT, bg: 0xf0ece2, fg: 0xd8301f, trim: 0x1f4a8a, w: 300, h: 30}), Object.assign(new B(), {k: 1, s: "PALCO MART", sub: null, font: F_HELV, bg: 0xd8301f, fg: 0xffffff, trim: 0xffffff, w: 440, h: 30}), Object.assign(new B(), {k: 4, s: "THE CHROMIUM DINER", sub: "OPEN 24 HOURS", font: F_BRUSH, bg: 0, fg: 0xff4060, trim: 0, w: 640, h: 80}), Object.assign(new B(), {k: 5, s: "SUDZ  CAR WASH", sub: null, font: F_IMPACT, bg: 0x1f5fb0, fg: 0xffffff, trim: 0xf2c21a, w: 480, h: 86}), Object.assign(new B(), {k: 8, s: "FOODARAMA", sub: null, font: F_ROCK, bg: 0xb01c1c, fg: 0xffffff, trim: 0xf2c21a, w: 380, h: 60}), Object.assign(new B(), {k: 9, s: "HUDSON CARPETS", sub: null, font: F_COND, bg: 0xf2c21a, fg: 0x141414, trim: 0x141414, w: 380, h: 60}), Object.assign(new B(), {k: 10, s: "TV BARN", sub: null, font: F_IMPACT, bg: 0x141414, fg: 0xf2c21a, trim: 0xd8301f, w: 380, h: 60}), Object.assign(new B(), {k: 11, s: "SOL Y MAR BAKERY", sub: null, font: F_BRUSH, bg: 0x2a7a8a, fg: 0xffffff, trim: 0xf7e27a, w: 380, h: 60}), Object.assign(new B(), {k: 12, s: "DISCOUNT LIQUORS", sub: null, font: F_HELV, bg: 0x1f5a34, fg: 0xffffff, trim: 0xffffff, w: 380, h: 60}), Object.assign(new B(), {k: 13, s: "NAIL PALACE", sub: null, font: F_COPPER, bg: 0xd86a9a, fg: 0xffffff, trim: 0xffffff, w: 380, h: 60}), Object.assign(new B(), {k: 14, s: "MARINO'S PIZZA", sub: null, font: F_ROCK, bg: 0xf0ece2, fg: 0xb01c1c, trim: 0x1f5a34, w: 380, h: 60}), Object.assign(new B(), {k: 16, s: "ST. BRENDAN", sub: "SUNDAY  8  10  NOON", font: F_COPPER, bg: 0x2a2a30, fg: 0xf0ece2, trim: 0xc8b070, w: 260, h: 130}), Object.assign(new B(), {k: 18, s: "PALISADE HEIGHTS ENGINE CO. 3", sub: null, font: F_ROCK, bg: 0, fg: 0x5a1c14, trim: 0, w: 700, h: 40}), Object.assign(new B(), {k: 19, s: "TRI-COUNTY COLLISION", sub: "FREE ESTIMATES  24 HR TOWING", font: F_COND, bg: 0x2a4a86, fg: 0xffffff, trim: 0xf2c21a, w: 760, h: 40}), Object.assign(new B(), {k: 20, s: "HONEST GUS", sub: "NO CREDIT?  NO PROBLEM!", font: F_IMPACT, bg: 0xf2c21a, fg: 0xb01c1c, trim: 0x1f3f9a, w: 560, h: 82}), Object.assign(new B(), {k: 21, s: "MIDTOWN VIEW", sub: "PALISADE HEIGHTS PARKS DEPT", font: F_FUTURA, bg: 0x3a4a3a, fg: 0xf0ece2, trim: 0xc8b070, w: 280, h: 140}), Object.assign(new B(), {k: 23, s: "GARDEN STATE EXPORT", sub: "CARS BOUGHT  NO QUESTIONS", font: F_COND, bg: 0x24303a, fg: 0xf2c21a, trim: 0xf2c21a, w: 340, h: 56}), Object.assign(new B(), {k: 24, s: "WEEHAWK TERMINAL WAREHOUSE", sub: null, font: F_ROCK, bg: 0, fg: 0xf0e4c8, trim: 0, w: 1000, h: 46}), Object.assign(new B(), {k: 25, s: "CLIFFSIDE MARINA", sub: "BAIT  FUEL  SLIPS", font: F_BRUSH, bg: 0x1f3f5a, fg: 0xffffff, trim: 0xf2c21a, w: 380, h: 40}), Object.assign(new B(), {k: 30, s: "EAT", sub: "BREAKFAST ALL DAY   PIE ALL NIGHT", font: F_IMPACT, bg: 0x1f6a72, fg: 0xfff2d8, trim: 0xffd060, w: 420, h: 120}), Object.assign(new B(), {k: 28, s: "HARGROVE OIL", sub: null, font: F_HELV, bg: 0, fg: 0x1f4a8a, trim: 0, w: 400, h: 100})];
+    Kit$paintJersey$town ??= [Object.assign(new Kit$paintJersey$B(), {k: 0, s: "PALCO", sub: null, font: F_IMPACT, bg: 0xf0ece2, fg: 0xd8301f, trim: 0x1f4a8a, w: 300, h: 30}), Object.assign(new Kit$paintJersey$B(), {k: 1, s: "PALCO MART", sub: null, font: F_HELV, bg: 0xd8301f, fg: 0xffffff, trim: 0xffffff, w: 440, h: 30}), Object.assign(new Kit$paintJersey$B(), {k: 4, s: "THE CHROMIUM DINER", sub: "OPEN 24 HOURS", font: F_BRUSH, bg: 0, fg: 0xff4060, trim: 0, w: 640, h: 80}), Object.assign(new Kit$paintJersey$B(), {k: 5, s: "SUDZ  CAR WASH", sub: null, font: F_IMPACT, bg: 0x1f5fb0, fg: 0xffffff, trim: 0xf2c21a, w: 480, h: 86}), Object.assign(new Kit$paintJersey$B(), {k: 8, s: "FOODARAMA", sub: null, font: F_ROCK, bg: 0xb01c1c, fg: 0xffffff, trim: 0xf2c21a, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 9, s: "HUDSON CARPETS", sub: null, font: F_COND, bg: 0xf2c21a, fg: 0x141414, trim: 0x141414, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 10, s: "TV BARN", sub: null, font: F_IMPACT, bg: 0x141414, fg: 0xf2c21a, trim: 0xd8301f, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 11, s: "SOL Y MAR BAKERY", sub: null, font: F_BRUSH, bg: 0x2a7a8a, fg: 0xffffff, trim: 0xf7e27a, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 12, s: "DISCOUNT LIQUORS", sub: null, font: F_HELV, bg: 0x1f5a34, fg: 0xffffff, trim: 0xffffff, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 13, s: "NAIL PALACE", sub: null, font: F_COPPER, bg: 0xd86a9a, fg: 0xffffff, trim: 0xffffff, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 14, s: "MARINO'S PIZZA", sub: null, font: F_ROCK, bg: 0xf0ece2, fg: 0xb01c1c, trim: 0x1f5a34, w: 380, h: 60}), Object.assign(new Kit$paintJersey$B(), {k: 16, s: "ST. BRENDAN", sub: "SUNDAY  8  10  NOON", font: F_COPPER, bg: 0x2a2a30, fg: 0xf0ece2, trim: 0xc8b070, w: 260, h: 130}), Object.assign(new Kit$paintJersey$B(), {k: 18, s: "PALISADE HEIGHTS ENGINE CO. 3", sub: null, font: F_ROCK, bg: 0, fg: 0x5a1c14, trim: 0, w: 700, h: 40}), Object.assign(new Kit$paintJersey$B(), {k: 19, s: "TRI-COUNTY COLLISION", sub: "FREE ESTIMATES  24 HR TOWING", font: F_COND, bg: 0x2a4a86, fg: 0xffffff, trim: 0xf2c21a, w: 760, h: 40}), Object.assign(new Kit$paintJersey$B(), {k: 20, s: "HONEST GUS", sub: "NO CREDIT?  NO PROBLEM!", font: F_IMPACT, bg: 0xf2c21a, fg: 0xb01c1c, trim: 0x1f3f9a, w: 560, h: 82}), Object.assign(new Kit$paintJersey$B(), {k: 21, s: "MIDTOWN VIEW", sub: "PALISADE HEIGHTS PARKS DEPT", font: F_FUTURA, bg: 0x3a4a3a, fg: 0xf0ece2, trim: 0xc8b070, w: 280, h: 140}), Object.assign(new Kit$paintJersey$B(), {k: 23, s: "GARDEN STATE EXPORT", sub: "CARS BOUGHT  NO QUESTIONS", font: F_COND, bg: 0x24303a, fg: 0xf2c21a, trim: 0xf2c21a, w: 340, h: 56}), Object.assign(new Kit$paintJersey$B(), {k: 24, s: "WEEHAWK TERMINAL WAREHOUSE", sub: null, font: F_ROCK, bg: 0, fg: 0xf0e4c8, trim: 0, w: 1000, h: 46}), Object.assign(new Kit$paintJersey$B(), {k: 25, s: "CLIFFSIDE MARINA", sub: "BAIT  FUEL  SLIPS", font: F_BRUSH, bg: 0x1f3f5a, fg: 0xffffff, trim: 0xf2c21a, w: 380, h: 40}), Object.assign(new Kit$paintJersey$B(), {k: 30, s: "EAT", sub: "BREAKFAST ALL DAY   PIE ALL NIGHT", font: F_IMPACT, bg: 0x1f6a72, fg: 0xfff2d8, trim: 0xffd060, w: 420, h: 120}), Object.assign(new Kit$paintJersey$B(), {k: 28, s: "HARGROVE OIL", sub: null, font: F_HELV, bg: 0, fg: 0x1f4a8a, trim: 0, w: 400, h: 100})];
     for (const t of Kit$paintJersey$town) {
       Kit.tTown[t.k].$s(A.add(t.w, t.h, (p) => {
         if (t.bg) {
@@ -35929,6 +35911,15 @@ class World {
     }
     this.listTiles();
   }
+  ahead(p) {  // has the tiles around p built in the background; they are laid when somebody gets there
+    if (!crew.size) return;
+    for (const t of this.tile) {
+      if (t.kind === TK_WATER || t.state !== Tile.EMPTY || t.dist(p) >= World.NEAR_R) continue;
+      t.state = Tile.QUEUED;
+      crew.ask('near', t.id, t.dist(p) - 500).then(out => tileReady(t, out));
+    }
+  }
+  standsAt(p) { return !crew.size || this.tile.every(t => t.kind === TK_WATER || t.state === Tile.BUILT || t.state === Tile.LIVE || t.dist(p) >= World.NEAR_R); }
   buildFar1(i) {  // the distant look of tile i
     const k = new Kit(), t = this.tile[i];
     World.buildFar(t, k);
@@ -35944,7 +35935,7 @@ class World {
       if (t.kind === TK_WATER) continue;
       t.d = Math.min(t.dist(p), t.dist(q));
       if (t.state === Tile.LIVE) {
-        const out = t.d > World.DROP_R && !this.hold;
+        const out = t.d > World.DROP_R && !this.hold && !(front.title && t.dist(hero.p) < World.NEAR_R);  // home stays up during the title
         if (out !== t.going) {
           t.going = out;
           t.swap = gTime - Math.max(0, World.SWAP - (gTime - t.swap));
@@ -35952,7 +35943,7 @@ class World {
         if (out && (block || gTime - t.swap >= World.SWAP)) this.drop(t);
       }
       if (t.state === Tile.QUEUED) busy++;
-      if (t.state === Tile.BUILT) ready.push(t);
+      if (t.state === Tile.BUILT && t.d < World.NEAR_R) ready.push(t);
       if (t.d < World.NEAR_R && (t.state === Tile.EMPTY || (t.state === Tile.QUEUED && (block || t.d < 1)))) want.push(t);
     }
     const near = (a, b) => a.d - b.d;
@@ -36642,6 +36633,24 @@ function hairMesh(type, hat, lo) {
   return o;
 }
 let hatMesh$M;
+class hatMesh$Row {
+  constructor(y = 0, t = 0, k = 0, c = 0, s = 0) {
+    this.y = y;
+    this.t = t;
+    this.k = k;
+    this.c = c;
+    this.s = s;
+  }
+  $c() { return new hatMesh$Row(this.y, this.t, this.k, this.c, this.s); }
+  $s(o) {
+    this.y = o.y;
+    this.t = o.t;
+    this.k = o.k;
+    this.c = o.c;
+    this.s = o.s;
+    return this;
+  }
+}
 let hatMesh$r;
 let hatMesh$r$1;
 let hatMesh$r$2;
@@ -36662,24 +36671,6 @@ function hatMesh(type, q) {
     return op_add_vec3_vec3(headOff(new vec3(p.x, 0, p.z), t), new vec3(0, y, 0));
   };
   // crown profile: rows of (height, offset from the skull, scale toward the crown, slot, shade)
-  class Row {
-    constructor(y = 0, t = 0, k = 0, c = 0, s = 0) {
-      this.y = y;
-      this.t = t;
-      this.k = k;
-      this.c = c;
-      this.s = s;
-    }
-    $c() { return new Row(this.y, this.t, this.k, this.c, this.s); }
-    $s(o) {
-      this.y = o.y;
-      this.t = o.t;
-      this.k = o.k;
-      this.c = o.c;
-      this.s = o.s;
-      return this;
-    }
-  }
   const crown = (r, n, tilt, back, rib) => {
     sheet(o, nu, n - 1, (u, v) => {
       const x = v * (n - 1);
@@ -36697,11 +36688,11 @@ function hatMesh(type, q) {
     });
   };
   if (type === 1) {
-    hatMesh$r ??= [new Row(.034, .003, 1, C_HAT, .5), new Row(.030, .011, 1, C_HAT, .84), new Row(.044, .0155, 1, C_HAT, .96), new Row(.064, .0155, 1, C_HAT, 1), new Row(.076, .011, 1, C_HAT, .60), new Row(.081, .009, 1, C_HAT, .9), new Row(.102, .012, .98, C_HAT, 1), new Row(.128, .012, .88, C_HAT, 1.02), new Row(.152, .012, .68, C_HAT, 1.05), new Row(.169, .012, .38, C_HAT, 1.05), new Row(.175, .012, 0, C_HAT, .9)];
+    hatMesh$r ??= [new hatMesh$Row(.034, .003, 1, C_HAT, .5), new hatMesh$Row(.030, .011, 1, C_HAT, .84), new hatMesh$Row(.044, .0155, 1, C_HAT, .96), new hatMesh$Row(.064, .0155, 1, C_HAT, 1), new hatMesh$Row(.076, .011, 1, C_HAT, .60), new hatMesh$Row(.081, .009, 1, C_HAT, .9), new hatMesh$Row(.102, .012, .98, C_HAT, 1), new hatMesh$Row(.128, .012, .88, C_HAT, 1.02), new hatMesh$Row(.152, .012, .68, C_HAT, 1.05), new hatMesh$Row(.169, .012, .38, C_HAT, 1.05), new hatMesh$Row(.175, .012, 0, C_HAT, .9)];
     crown(hatMesh$r, 11, .24, .040, q === 2 ? .0020 : 0);
   }
   if (type === 2) {
-    hatMesh$r$1 ??= [new Row(.034, .004, 1, C_HAT, .5), new Row(.034, .009, 1, C_HAT, .9), new Row(.075, .012, 1, C_HAT, 1), new Row(.108, .013, .92, C_HAT, 1.02), new Row(.135, .013, .74, C_HAT, 1.04), new Row(.152, .013, .44, C_HAT, 1.04), new Row(.158, .013, 0, C_HAT, 1.04)];
+    hatMesh$r$1 ??= [new hatMesh$Row(.034, .004, 1, C_HAT, .5), new hatMesh$Row(.034, .009, 1, C_HAT, .9), new hatMesh$Row(.075, .012, 1, C_HAT, 1), new hatMesh$Row(.108, .013, .92, C_HAT, 1.02), new hatMesh$Row(.135, .013, .74, C_HAT, 1.04), new hatMesh$Row(.152, .013, .44, C_HAT, 1.04), new hatMesh$Row(.158, .013, 0, C_HAT, 1.04)];
     crown(hatMesh$r$1, 7, .10, 0, 0);
     b.st.$s(S_vec3_Mat_float_float_float(slot(C_HAT2)));
     b.ball(new vec3(0, .158, 0), new vec3(.007, .005, .007), 6, 4);
@@ -36716,15 +36707,15 @@ function hatMesh(type, q) {
     }
   }
   if (type === 3) {
-    hatMesh$r$2 ??= [new Row(.028, .056, 1, C_HAT, .80), new Row(.030, .058, 1, C_HAT, .95), new Row(.046, .034, 1, C_HAT, .92), new Row(.058, .013, 1, C_HAT, .75), new Row(.090, .013, .98, C_HAT, 1), new Row(.132, .012, .88, C_HAT, 1.02), new Row(.146, .012, .70, C_HAT, 1.05), new Row(.148, .012, 0, C_HAT, 1.05)];
+    hatMesh$r$2 ??= [new hatMesh$Row(.028, .056, 1, C_HAT, .80), new hatMesh$Row(.030, .058, 1, C_HAT, .95), new hatMesh$Row(.046, .034, 1, C_HAT, .92), new hatMesh$Row(.058, .013, 1, C_HAT, .75), new hatMesh$Row(.090, .013, .98, C_HAT, 1), new hatMesh$Row(.132, .012, .88, C_HAT, 1.02), new hatMesh$Row(.146, .012, .70, C_HAT, 1.05), new hatMesh$Row(.148, .012, 0, C_HAT, 1.05)];
     crown(hatMesh$r$2, 8, .04, 0, 0);
   }
   if (type === 4) {
-    hatMesh$r$3 ??= [new Row(.050, .062, 1, C_HAT, .7), new Row(.053, .066, 1, C_HAT, 1), new Row(.046, .036, 1, C_HAT, .95), new Row(.044, .012, 1, C_HAT2, .7), new Row(.068, .012, 1, C_HAT2, 1), new Row(.072, .013, 1, C_HAT, .95), new Row(.125, .010, .92, C_HAT, 1), new Row(.160, .006, .76, C_HAT, 1.03), new Row(.150, .002, .30, C_HAT, .85), new Row(.146, 0, 0, C_HAT, .8)];
+    hatMesh$r$3 ??= [new hatMesh$Row(.050, .062, 1, C_HAT, .7), new hatMesh$Row(.053, .066, 1, C_HAT, 1), new hatMesh$Row(.046, .036, 1, C_HAT, .95), new hatMesh$Row(.044, .012, 1, C_HAT2, .7), new hatMesh$Row(.068, .012, 1, C_HAT2, 1), new hatMesh$Row(.072, .013, 1, C_HAT, .95), new hatMesh$Row(.125, .010, .92, C_HAT, 1), new hatMesh$Row(.160, .006, .76, C_HAT, 1.03), new hatMesh$Row(.150, .002, .30, C_HAT, .85), new hatMesh$Row(.146, 0, 0, C_HAT, .8)];
     crown(hatMesh$r$3, 10, .05, 0, 0);
   }
   if (type === 6) {
-    hatMesh$r$4 ??= [new Row(.034, .003, 1, C_HAT2, .7), new Row(.032, .011, 1, C_HAT2, 1), new Row(.066, .013, 1, C_HAT2, 1.2), new Row(.068, .013, 1, C_HAT, .9), new Row(.094, .027, 1, C_HAT, 1), new Row(.112, .040, 1, C_HAT, 1.05), new Row(.122, .038, .96, C_HAT, 1.05), new Row(.128, .020, .70, C_HAT, 1.0), new Row(.126, .010, 0, C_HAT, 1)];
+    hatMesh$r$4 ??= [new hatMesh$Row(.034, .003, 1, C_HAT2, .7), new hatMesh$Row(.032, .011, 1, C_HAT2, 1), new hatMesh$Row(.066, .013, 1, C_HAT2, 1.2), new hatMesh$Row(.068, .013, 1, C_HAT, .9), new hatMesh$Row(.094, .027, 1, C_HAT, 1), new hatMesh$Row(.112, .040, 1, C_HAT, 1.05), new hatMesh$Row(.122, .038, .96, C_HAT, 1.05), new hatMesh$Row(.128, .020, .70, C_HAT, 1.0), new hatMesh$Row(.126, .010, 0, C_HAT, 1)];
     crown(hatMesh$r$4, 9, .16, 0, 0);
     for (const d of [0., -.004]) {
       sheet(o, q ? 14 : 6, q ? 4 : 2, (u, v) => {
@@ -36741,7 +36732,7 @@ function hatMesh(type, q) {
     }
   }
   if (type === 7) {
-    hatMesh$r$5 ??= [new Row(.030, .030, 1, C_HAT, .7), new Row(.032, .038, 1, C_HAT, .95), new Row(.044, .024, 1, C_HAT, .92), new Row(.070, .024, 1, C_HAT, 1), new Row(.105, .024, .95, C_HAT, 1), new Row(.140, .022, .78, C_HAT, 1.02), new Row(.163, .020, .48, C_HAT, 1.05), new Row(.172, .020, 0, C_HAT, 1.05)];
+    hatMesh$r$5 ??= [new hatMesh$Row(.030, .030, 1, C_HAT, .7), new hatMesh$Row(.032, .038, 1, C_HAT, .95), new hatMesh$Row(.044, .024, 1, C_HAT, .92), new hatMesh$Row(.070, .024, 1, C_HAT, 1), new hatMesh$Row(.105, .024, .95, C_HAT, 1), new hatMesh$Row(.140, .022, .78, C_HAT, 1.02), new hatMesh$Row(.163, .020, .48, C_HAT, 1.05), new hatMesh$Row(.172, .020, 0, C_HAT, 1.05)];
     crown(hatMesh$r$5, 8, .06, 0, 0);
     if (q) {
       b.st.$s(S_vec3_Mat_float_float_float(slot(C_HAT, 1.06)));
@@ -36761,7 +36752,7 @@ function hatMesh(type, q) {
     }
   }
   if (type === 8) {
-    hatMesh$r$6 ??= [new Row(.030, .004, 1, C_HAT, .7), new Row(.030, .012, 1, C_HAT, .95), new Row(.085, .014, 1, C_HAT, .98), new Row(.094, .020, 1, C_HAT, .85), new Row(.135, .040, 1, C_HAT, 1), new Row(.175, .042, .98, C_HAT, 1), new Row(.198, .030, .80, C_HAT, 1), new Row(.205, .010, 0, C_HAT, .95)];
+    hatMesh$r$6 ??= [new hatMesh$Row(.030, .004, 1, C_HAT, .7), new hatMesh$Row(.030, .012, 1, C_HAT, .95), new hatMesh$Row(.085, .014, 1, C_HAT, .98), new hatMesh$Row(.094, .020, 1, C_HAT, .85), new hatMesh$Row(.135, .040, 1, C_HAT, 1), new hatMesh$Row(.175, .042, .98, C_HAT, 1), new hatMesh$Row(.198, .030, .80, C_HAT, 1), new hatMesh$Row(.205, .010, 0, C_HAT, .95)];
     crown(hatMesh$r$6, 8, .05, .006, q ? .004 : 0);
   }
   if (type === 5) {
@@ -43595,6 +43586,20 @@ function buildWheel(o, R_, W, st, lod) {
   }
 }
 let CarArt$wheelsFor$t;
+class CarArt$init$Out {
+  constructor(far = new Mesh(), m = Array.from({length: 2}, () => new CarModel()), w = Array.from({length: 3}, () => Array.from({length: 3}, () => new Mesh()))) {
+    this.far = far;
+    this.m = m;
+    this.w = w;
+  }
+  $c() { return new CarArt$init$Out(this.far.$c(), this.m.map(x => x.$c()), this.w.map(x => x.map(x => x.$c()))); }
+  $s(o) {
+    this.far.$s(o.far);
+    for (let i = 0; i < this.m.length; i++) this.m[i].$s(o.m[i]);
+    for (let i = 0; i < this.w.length; i++) for (let i = 0; i < this.w[i].length; i++) this.w[i][i].$s(o.w[i][i]);
+    return this;
+  }
+}
 class CarArt_Lod {
   constructor(whole = new GpuMesh(), glass = new GpuMesh(), body = new GpuMesh(), part$ = Array.from({length: VP_N}, () => new GpuMesh()), pane = Array.from({length: VP_N}, () => new GpuMesh()), dpane = Array.from({length: 4}, () => new GpuMesh())) {
     this.whole = whole;
@@ -43710,21 +43715,7 @@ class CarArt {
     vset(w, CarArt$wheelsFor$t[k].slice());
   }
   init() {
-    class Out {
-      constructor(far = new Mesh(), m = Array.from({length: 2}, () => new CarModel()), w = Array.from({length: 3}, () => Array.from({length: 3}, () => new Mesh()))) {
-        this.far = far;
-        this.m = m;
-        this.w = w;
-      }
-      $c() { return new Out(this.far.$c(), this.m.map(x => x.$c()), this.w.map(x => x.map(x => x.$c()))); }
-      $s(o) {
-        this.far.$s(o.far);
-        for (let i = 0; i < this.m.length; i++) this.m[i].$s(o.m[i]);
-        for (let i = 0; i < this.w.length; i++) for (let i = 0; i < this.w[i].length; i++) this.w[i][i].$s(o.w[i][i]);
-        return this;
-      }
-    }
-    let out = repeat(VK_SPORTBIKE, () => new Out());
+    let out = repeat(VK_SPORTBIKE, () => new CarArt$init$Out());
     World.parallel(VK_SPORTBIKE, (k) => {
       const q = out[k];
       const d = CarBuild.defOf(k);
@@ -48935,6 +48926,20 @@ let Foley$ring$a;
 let Foley$ring$d;
 let Foley$voice$V;
 let Foley$room$D;
+class Foley$make$Toot {
+  constructor(f = [0, 0, 0], cut = 0, on = [0, 0, 0, 0, 0, 0]) {
+    this.f = f;
+    this.cut = cut;
+    this.on = on;
+  }
+  $c() { return new Foley$make$Toot(this.f.slice(), this.cut, this.on.slice()); }
+  $s(o) {
+    this.f = o.f.slice();
+    this.cut = o.cut;
+    this.on = o.on.slice();
+    return this;
+  }
+}
 let Foley$make$h;
 let Foley$make$nt;
 class Foley_Vowel {
@@ -49259,21 +49264,7 @@ class Foley {
       break;  // "hey!", "yo!", "whoa!", "ow!" by low voices, then by high ones
       case SX_HORN:
       {
-        class Toot {
-          constructor(f = [0, 0, 0], cut = 0, on = [0, 0, 0, 0, 0, 0]) {
-            this.f = f;
-            this.cut = cut;
-            this.on = on;
-          }
-          $c() { return new Toot(this.f.slice(), this.cut, this.on.slice()); }
-          $s(o) {
-            this.f = o.f.slice();
-            this.cut = o.cut;
-            this.on = o.on.slice();
-            return this;
-          }
-        }
-        Foley$make$h ??= [new Toot([408, 512, 0], 1900, [0, .16, .25, .70, 0, 0]), new Toot([349, 440, 0], 1900, [0, .60, 0, 0, 0, 0]), new Toot([466, 554, 0], 2100, [0, .17, 0, 0, 0, 0]), new Toot([311, 392, 0], 1700, [0, 1.25, 0, 0, 0, 0]), new Toot([370, 466, 0], 1900, [0, .10, .19, .30, .40, .62]), new Toot([147, 185, 220], 1300, [0, .85, 0, 0, 0, 0]), new Toot([494, 0, 0], 2300, [0, .12, .24, .38, 0, 0])];
+        Foley$make$h ??= [new Foley$make$Toot([408, 512, 0], 1900, [0, .16, .25, .70, 0, 0]), new Foley$make$Toot([349, 440, 0], 1900, [0, .60, 0, 0, 0, 0]), new Foley$make$Toot([466, 554, 0], 2100, [0, .17, 0, 0, 0, 0]), new Foley$make$Toot([311, 392, 0], 1700, [0, 1.25, 0, 0, 0, 0]), new Foley$make$Toot([370, 466, 0], 1900, [0, .10, .19, .30, .40, .62]), new Foley$make$Toot([147, 185, 220], 1300, [0, .85, 0, 0, 0, 0]), new Foley$make$Toot([494, 0, 0], 2300, [0, .12, .24, .38, 0, 0])];
         for (const q of Foley$make$h) {
           let w = Foley.len(1.6);
           const s = new Svf();
@@ -49488,6 +49479,34 @@ let Tape$build$ch;
 let Tape$build$top;
 let Tape$build$root;
 let Tape$build$prog;
+class Tape$build$Chop {
+  constructor(at = 0, from = 0, rec = 0) {
+    this.at = at;
+    this.from = from;
+    this.rec = rec;
+  }
+  $c() { return new Tape$build$Chop(this.at, this.from, this.rec); }
+  $s(o) {
+    this.at = o.at;
+    this.from = o.from;
+    this.rec = o.rec;
+    return this;
+  }
+}
+class Tape$build$Nt {
+  constructor(at = 0, len = 0, m = 0) {
+    this.at = at;
+    this.len = len;
+    this.m = m;
+  }
+  $c() { return new Tape$build$Nt(this.at, this.len, this.m); }
+  $s(o) {
+    this.at = o.at;
+    this.len = o.len;
+    this.m = o.m;
+    return this;
+  }
+}
 let Tape$build$mel;
 let Tape$build$whis;
 class Tape {
@@ -49670,39 +49689,25 @@ class Tape {
       const c = Tape$build$prog[b];
       const v = b % 4;  // two verses, a chorus, a breather, a verse with a new tune, a chorus
       // chops: the same bar of record, re-triggered from different places; a new hit always chokes the last one
-      class Chop {
-        constructor(at = 0, from = 0, rec = 0) {
-          this.at = at;
-          this.from = from;
-          this.rec = rec;
-        }
-        $c() { return new Chop(this.at, this.from, this.rec); }
-        $s(o) {
-          this.at = o.at;
-          this.from = o.from;
-          this.rec = o.rec;
-          return this;
-        }
-      }
       let cp = [];
       if (thin) {
-        vset(cp, [new Chop(0, 0, c), new Chop(8, 7, c)]);
+        vset(cp, [new Tape$build$Chop(0, 0, c), new Tape$build$Chop(8, 7, c)]);
       } else if (part$ === 4 && v === 2) {
-        vset(cp, [new Chop(0, 0, c), new Chop(3, 0, c), new Chop(6, 4, c), new Chop(10, 7, c), new Chop(12, 11, c)]);
+        vset(cp, [new Tape$build$Chop(0, 0, c), new Tape$build$Chop(3, 0, c), new Tape$build$Chop(6, 4, c), new Tape$build$Chop(10, 7, c), new Tape$build$Chop(12, 11, c)]);
       } else if (B) {
-        vset(cp, [new Chop(0, 0, c), new Chop(4, 4, c), new Chop(7, 6, c), new Chop(10, 7, c), new Chop(13, 13, c)]);
+        vset(cp, [new Tape$build$Chop(0, 0, c), new Tape$build$Chop(4, 4, c), new Tape$build$Chop(7, 6, c), new Tape$build$Chop(10, 7, c), new Tape$build$Chop(13, 13, c)]);
       } else if (v === 1) {
-        vset(cp, [new Chop(0, 6, c), new Chop(3, 0, c), new Chop(6, 9, c), new Chop(10, 11, c), new Chop(14, 2, c)]);
+        vset(cp, [new Tape$build$Chop(0, 6, c), new Tape$build$Chop(3, 0, c), new Tape$build$Chop(6, 9, c), new Tape$build$Chop(10, 11, c), new Tape$build$Chop(14, 2, c)]);
       } else if (half) {
-        vset(cp, [new Chop(0, 0, c), new Chop(6, 6, c), new Chop(8, 0, B7), new Chop(11, 11, B7)]);
+        vset(cp, [new Tape$build$Chop(0, 0, c), new Tape$build$Chop(6, 6, c), new Tape$build$Chop(8, 0, B7), new Tape$build$Chop(11, 11, B7)]);
       } else {
-        vset(cp, [new Chop(0, 0, c), new Chop(6, 0, c), new Chop(8, 7, c), new Chop(11, 11, c)]);
+        vset(cp, [new Tape$build$Chop(0, 0, c), new Tape$build$Chop(6, 0, c), new Tape$build$Chop(8, 7, c), new Tape$build$Chop(11, 11, c)]);
       }
       if (b === 7) {
-        vset(cp, [new Chop(0, 0, FS), new Chop(6, 6, FS), new Chop(8, 0, B7)]);
+        vset(cp, [new Tape$build$Chop(0, 0, FS), new Tape$build$Chop(6, 6, FS), new Tape$build$Chop(8, 0, B7)]);
       }
       if (b === 15 || b === 39) {
-        vset(cp, [new Chop(0, 0, B7), new Chop(3, 0, B7), new Chop(6, 0, B7)]);
+        vset(cp, [new Tape$build$Chop(0, 0, B7), new Tape$build$Chop(3, 0, B7), new Tape$build$Chop(6, 0, B7)]);
       }
       for (let i = 0; i < cp.length; i++) {
         const t0 = T(b, cp[i].at);
@@ -49712,23 +49717,9 @@ class Tape {
       // bass: sits with the kick, walks into the next chord
       const nx = Tape$build$root[Tape$build$prog[(b + 1) % Tape.BARS]];
       const rt = Tape$build$root[c];
-      class Nt {
-        constructor(at = 0, len = 0, m = 0) {
-          this.at = at;
-          this.len = len;
-          this.m = m;
-        }
-        $c() { return new Nt(this.at, this.len, this.m); }
-        $s(o) {
-          this.at = o.at;
-          this.len = o.len;
-          this.m = o.m;
-          return this;
-        }
-      }
-      let bs = thin ? [new Nt(0, 7, rt), new Nt(10, 5, rt + (v & 1 ? 7 : 12))] : B ? [new Nt(0, 3, rt), new Nt(3, 2, rt + 12), new Nt(6, 3, rt + 7), new Nt(10, 3, rt), new Nt(14, 2, nx + (nx > rt ? -1 : 1))] : v === 1 ? [new Nt(0, 5, rt), new Nt(7, 2, rt), new Nt(10, 3, rt + 10), new Nt(13, 3, rt + 7)] : half ? [new Nt(0, 5, rt), new Nt(6, 2, rt), new Nt(8, 4, 35), new Nt(13, 3, 30)] : [new Nt(0, 5, rt), new Nt(6, 3, rt), new Nt(10, 3, rt + (v === 2 ? 7 : 12)), new Nt(14, 2, nx + (nx > rt ? -2 : 2))];
+      let bs = thin ? [new Tape$build$Nt(0, 7, rt), new Tape$build$Nt(10, 5, rt + (v & 1 ? 7 : 12))] : B ? [new Tape$build$Nt(0, 3, rt), new Tape$build$Nt(3, 2, rt + 12), new Tape$build$Nt(6, 3, rt + 7), new Tape$build$Nt(10, 3, rt), new Tape$build$Nt(14, 2, nx + (nx > rt ? -1 : 1))] : v === 1 ? [new Tape$build$Nt(0, 5, rt), new Tape$build$Nt(7, 2, rt), new Tape$build$Nt(10, 3, rt + 10), new Tape$build$Nt(13, 3, rt + 7)] : half ? [new Tape$build$Nt(0, 5, rt), new Tape$build$Nt(6, 2, rt), new Tape$build$Nt(8, 4, 35), new Tape$build$Nt(13, 3, 30)] : [new Tape$build$Nt(0, 5, rt), new Tape$build$Nt(6, 3, rt), new Tape$build$Nt(10, 3, rt + (v === 2 ? 7 : 12)), new Tape$build$Nt(14, 2, nx + (nx > rt ? -2 : 2))];
       if (b === 7 || b === 15 || b === 39) {
-        vset(bs, [new Nt(0, 5, Tape$build$root[Tape$build$prog[b]]), new Nt(6, 2, Tape$build$root[Tape$build$prog[b]]), new Nt(8, 5, 35)]);
+        vset(bs, [new Tape$build$Nt(0, 5, Tape$build$root[Tape$build$prog[b]]), new Tape$build$Nt(6, 2, Tape$build$root[Tape$build$prog[b]]), new Tape$build$Nt(8, 5, 35)]);
       }
       for (const q of bs) {
         const t0 = T(b, q.at);
@@ -50147,6 +50138,20 @@ let Noises$city$f$1;
 let Noises$city$f$2;
 let Noises$city$a;
 let Noises$city$said;
+class Noises$jingle$N {
+  constructor(t = 0, d = 0, m = [0, 0, 0]) {
+    this.t = t;
+    this.d = d;
+    this.m = m;
+  }
+  $c() { return new Noises$jingle$N(this.t, this.d, this.m.slice()); }
+  $s(o) {
+    this.t = o.t;
+    this.d = o.d;
+    this.m = o.m.slice();
+    return this;
+  }
+}
 let Noises$jingle$good;
 let Noises$jingle$bad;
 class Noises extends Foley {
@@ -51061,22 +51066,8 @@ class Noises extends Foley {
   }
   // The end of a job, played by a small brass section: up and proud, or down and out. Original tunes.
   jingle(out, won) {
-    class N {
-      constructor(t = 0, d = 0, m = [0, 0, 0]) {
-        this.t = t;
-        this.d = d;
-        this.m = m;
-      }
-      $c() { return new N(this.t, this.d, this.m.slice()); }
-      $s(o) {
-        this.t = o.t;
-        this.d = o.d;
-        this.m = o.m.slice();
-        return this;
-      }
-    }
-    Noises$jingle$good ??= [new N(0, .16, [57, 64, 69]), new N(.24, .10, [57, 64, 69]), new N(.36, .24, [60, 67, 72]), new N(.72, .24, [62, 69, 74]), new N(1.08, .16, [60, 67, 76]), new N(1.32, 1.7, [62, 69, 78])];
-    Noises$jingle$bad ??= [new N(0, .34, [58, 61, 66]), new N(.42, .34, [57, 60, 65]), new N(.84, .34, [56, 59, 64]), new N(1.26, 1.7, [55, 58, 61])];
+    Noises$jingle$good ??= [new Noises$jingle$N(0, .16, [57, 64, 69]), new Noises$jingle$N(.24, .10, [57, 64, 69]), new Noises$jingle$N(.36, .24, [60, 67, 72]), new Noises$jingle$N(.72, .24, [62, 69, 74]), new Noises$jingle$N(1.08, .16, [60, 67, 76]), new Noises$jingle$N(1.32, 1.7, [62, 69, 78])];
+    Noises$jingle$bad ??= [new Noises$jingle$N(0, .34, [58, 61, 66]), new Noises$jingle$N(.42, .34, [57, 60, 65]), new Noises$jingle$N(.84, .34, [56, 59, 64]), new Noises$jingle$N(1.26, 1.7, [55, 58, 61])];
     let w = Foley.len(3.9);
     const s = won ? Noises$jingle$good : Noises$jingle$bad;
     const n = won ? 6 : 4;
@@ -52918,6 +52909,18 @@ let Band$dembow$o;
 let Band$dembow$ME;
 let Band$dembow$VW;
 let Band$dembow$RP;
+class Band$blue$C {
+  constructor(root = 0, t = [0, 0, 0, 0]) {
+    this.root = root;
+    this.t = t;
+  }
+  $c() { return new Band$blue$C(this.root, this.t.slice()); }
+  $s(o) {
+    this.root = o.root;
+    this.t = o.t.slice();
+    return this;
+  }
+}
 let Band$blue$DM;
 let Band$blue$BM;
 let Band$blue$BB;
@@ -52940,6 +52943,28 @@ let Band$jingle$V;
 let Band$talk$W1;
 let Band$talk$VO;
 let Band$talk$LEAD;
+class Band$desk$Lv {
+  constructor(t = new Float32Array(TRACKS), room = 0, size = 0, keep = 0, damp = 0, trim = 0, wide = 0) {
+    this.t = t;
+    this.room = room;
+    this.size = size;
+    this.keep = keep;
+    this.damp = damp;
+    this.trim = trim;
+    this.wide = wide;
+  }
+  $c() { return new Band$desk$Lv(this.t.slice(), this.room, this.size, this.keep, this.damp, this.trim, this.wide); }
+  $s(o) {
+    this.t.set(o.t);
+    this.room = o.room;
+    this.size = o.size;
+    this.keep = o.keep;
+    this.damp = o.damp;
+    this.trim = o.trim;
+    this.wide = o.wide;
+    return this;
+  }
+}
 let Band$desk$LV;
 class Band_Form {
   constructor(bpm = 0, bars = 0, brk = 0) {
@@ -53738,30 +53763,18 @@ class Band extends Studio {
   }
   // ---- BLUE HOUR: brushes, a walking bass and a horn with a sock in it ----
   blue(v, b) {
-    class C {
-      constructor(root = 0, t = [0, 0, 0, 0]) {
-        this.root = root;
-        this.t = t;
-      }
-      $c() { return new C(this.root, this.t.slice()); }
-      $s(o) {
-        this.root = o.root;
-        this.t = o.t.slice();
-        return this;
-      }
-    }
-    Band$blue$DM ??= new C(0, [15, 19, 22, 26]);
-    Band$blue$BM ??= new C(-3, [15, 19, 21, 24]);
-    Band$blue$BB ??= new C(-4, [12, 15, 19, 26]);
-    Band$blue$A7 ??= new C(-5, [17, 23, 27, 32]);
-    Band$blue$FM ??= new C(3, [18, 22, 25, 29]);
-    Band$blue$B13 ??= new C(-4, [18, 22, 24, 29]);
-    Band$blue$EB ??= new C(1, [17, 20, 24, 27]);
-    Band$blue$A9 ??= new C(-5, [17, 20, 23, 26]);
-    Band$blue$GM ??= new C(5, [20, 24, 27, 31]);
-    Band$blue$C13 ??= new C(-2, [20, 24, 26, 31]);
-    Band$blue$FJ ??= new C(3, [19, 22, 26, 29]);
-    Band$blue$EM ??= new C(2, [17, 20, 24, 26]);
+    Band$blue$DM ??= new Band$blue$C(0, [15, 19, 22, 26]);
+    Band$blue$BM ??= new Band$blue$C(-3, [15, 19, 21, 24]);
+    Band$blue$BB ??= new Band$blue$C(-4, [12, 15, 19, 26]);
+    Band$blue$A7 ??= new Band$blue$C(-5, [17, 23, 27, 32]);
+    Band$blue$FM ??= new Band$blue$C(3, [18, 22, 25, 29]);
+    Band$blue$B13 ??= new Band$blue$C(-4, [18, 22, 24, 29]);
+    Band$blue$EB ??= new Band$blue$C(1, [17, 20, 24, 27]);
+    Band$blue$A9 ??= new Band$blue$C(-5, [17, 20, 23, 26]);
+    Band$blue$GM ??= new Band$blue$C(5, [20, 24, 27, 31]);
+    Band$blue$C13 ??= new Band$blue$C(-2, [20, 24, 26, 31]);
+    Band$blue$FJ ??= new Band$blue$C(3, [19, 22, 26, 29]);
+    Band$blue$EM ??= new Band$blue$C(2, [17, 20, 24, 26]);
     Band$blue$CH ??= [[[Band$blue$DM, Band$blue$DM], [Band$blue$BM, Band$blue$BM], [Band$blue$BB, Band$blue$BB], [Band$blue$A7, Band$blue$A7], [Band$blue$DM, Band$blue$DM], [Band$blue$FM, Band$blue$B13], [Band$blue$EB, Band$blue$EB], [Band$blue$A9, Band$blue$A9]], [[Band$blue$GM, Band$blue$GM], [Band$blue$C13, Band$blue$C13], [Band$blue$FJ, Band$blue$FJ], [Band$blue$DM, Band$blue$DM], [Band$blue$EM, Band$blue$EM], [Band$blue$A9, Band$blue$A9], [Band$blue$DM, Band$blue$DM], [Band$blue$A7, Band$blue$A7]]];
     this.K = Int32Array.of(38, 36, 41, 39)[v % 4];
     const part$ = b / 8 | 0;
@@ -54090,29 +54103,7 @@ class Band extends Studio {
   }
   // The mixing desk: levels, effects and the broadcast compressor of each station.
   desk(st, v, brk, o, n) {
-    class Lv {
-      constructor(t = new Float32Array(TRACKS), room = 0, size = 0, keep = 0, damp = 0, trim = 0, wide = 0) {
-        this.t = t;
-        this.room = room;
-        this.size = size;
-        this.keep = keep;
-        this.damp = damp;
-        this.trim = trim;
-        this.wide = wide;
-      }
-      $c() { return new Lv(this.t.slice(), this.room, this.size, this.keep, this.damp, this.trim, this.wide); }
-      $s(o) {
-        this.t.set(o.t);
-        this.room = o.room;
-        this.size = o.size;
-        this.keep = o.keep;
-        this.damp = o.damp;
-        this.trim = o.trim;
-        this.wide = o.wide;
-        return this;
-      }
-    }  // trim: so that every station seems equally loud (measured, -15.5 LUFS). wide: how much is added to the difference between left and right
-    Band$desk$LV ??= padTo([new Lv(), new Lv(part(new Float32Array(TRACKS), [.62, .62, .60, .50, .55, .62]), .16, .5, .55, .5, 1.0, 1.6), new Lv(part(new Float32Array(TRACKS), [.60, .52, .52, .42, .60, .62]), .24, .8, .72, .4, 1.09, 1.3), new Lv(part(new Float32Array(TRACKS), [.66, .60, .55, .52, .55, .62]), .14, .6, .62, .45, .78, 0), new Lv(part(new Float32Array(TRACKS), [.62, .72, .60, .5, .55, .62]), .20, .8, .72, .35, 1.04, 1.1), new Lv(part(new Float32Array(TRACKS), [.60, .66, .62, .5, .74, .55]), .30, 1, .80, .45, .96, 1.3), new Lv(part(new Float32Array(TRACKS), [.5, .5, .5, .5, .4, 1.0]), .05, .4, .4, .6, .93, 0), new Lv()], ST_N, () => new Lv());
+    Band$desk$LV ??= padTo([new Band$desk$Lv(), new Band$desk$Lv(part(new Float32Array(TRACKS), [.62, .62, .60, .50, .55, .62]), .16, .5, .55, .5, 1.0, 1.6), new Band$desk$Lv(part(new Float32Array(TRACKS), [.60, .52, .52, .42, .60, .62]), .24, .8, .72, .4, 1.09, 1.3), new Band$desk$Lv(part(new Float32Array(TRACKS), [.66, .60, .55, .52, .55, .62]), .14, .6, .62, .45, .78, 0), new Band$desk$Lv(part(new Float32Array(TRACKS), [.62, .72, .60, .5, .55, .62]), .20, .8, .72, .35, 1.04, 1.1), new Band$desk$Lv(part(new Float32Array(TRACKS), [.60, .66, .62, .5, .74, .55]), .30, 1, .80, .45, .96, 1.3), new Band$desk$Lv(part(new Float32Array(TRACKS), [.5, .5, .5, .5, .4, 1.0]), .05, .4, .4, .6, .93, 0), new Band$desk$Lv()], ST_N, () => new Band$desk$Lv());
     const q = Band$desk$LV[st];
     this.verb.set(q.size, q.keep, q.damp);
     const dl = 3 * this.S * Studio.SR;
@@ -59793,6 +59784,26 @@ class RailAt {
     return this;
   }
 }
+class BikeSim$airTricks$Anon46879 {
+  constructor(key = 0, pose = 0, name = null, pts = 0, bmx = false, moto = false) {
+    this.key = key;
+    this.pose = pose;
+    this.name = name;
+    this.pts = pts;
+    this.bmx = bmx;
+    this.moto = moto;
+  }
+  $c() { return new BikeSim$airTricks$Anon46879(this.key, this.pose, this.name, this.pts, this.bmx, this.moto); }
+  $s(o) {
+    this.key = o.key;
+    this.pose = o.pose;
+    this.name = o.name;
+    this.pts = o.pts;
+    this.bmx = o.bmx;
+    this.moto = o.moto;
+    return this;
+  }
+}
 let BikeSim$spinUp$M;
 let BikeSim$grindOn$N;
 let BikeSim$grindOn$P;
@@ -60801,27 +60812,7 @@ class BikeSim {
       this.spinUp(new Ptr(this.b.ex, BX_BARS), this.b.barGo, pace(this.b.barGo - this.b.ex[BX_BARS], .36), new Ptr(this.b, 'barN'), "Barspin", 200);
       this.spinUp(new Ptr(this.b.ex, BX_WHIP), this.b.whipGo, pace(this.b.whipGo - this.b.ex[BX_WHIP], .50), new Ptr(this.b, 'whipN'), "Tailwhip", 300);
     }
-    class Anon46879 {
-      constructor(key = 0, pose = 0, name = null, pts = 0, bmx = false, moto = false) {
-        this.key = key;
-        this.pose = pose;
-        this.name = name;
-        this.pts = pts;
-        this.bmx = bmx;
-        this.moto = moto;
-      }
-      $c() { return new Anon46879(this.key, this.pose, this.name, this.pts, this.bmx, this.moto); }
-      $s(o) {
-        this.key = o.key;
-        this.pose = o.pose;
-        this.name = o.name;
-        this.pts = o.pts;
-        this.bmx = o.bmx;
-        this.moto = o.moto;
-        return this;
-      }
-    }
-    const T = [new Anon46879(K_SHOVE, BZ_TABLE, "Tabletop", 200, true, false), new Anon46879(K_SHOVE, BZ_TABLE, "Whip", 200, false, true), new Anon46879(K_TRE, BZ_SUPERMAN, "Superman", 350, true, true), new Anon46879(K_HARD, BZ_CANCAN, "Can-Can", 220, true, true), new Anon46879(K_IMP, BZ_NOHAND, "No-Hander", 260, true, true), new Anon46879(K_INDY, BZ_XUP, "X-Up", 200, true, false), new Anon46879(K_INDY, BZ_CLIFF, "Cliffhanger", 420, false, true), new Anon46879(K_METHOD, BZ_NOFOOT, "No-Footer", 200, true, false), new Anon46879(K_METHOD, BZ_LAZY, "Lazyboy", 450, false, true), new Anon46879(K_KICK, BZ_HEEL, "Heel Clicker", 300, false, true), new Anon46879(K_HEEL, BZ_NACNAC, "Nac-Nac", 250, false, true)];
+    const T = [new BikeSim$airTricks$Anon46879(K_SHOVE, BZ_TABLE, "Tabletop", 200, true, false), new BikeSim$airTricks$Anon46879(K_SHOVE, BZ_TABLE, "Whip", 200, false, true), new BikeSim$airTricks$Anon46879(K_TRE, BZ_SUPERMAN, "Superman", 350, true, true), new BikeSim$airTricks$Anon46879(K_HARD, BZ_CANCAN, "Can-Can", 220, true, true), new BikeSim$airTricks$Anon46879(K_IMP, BZ_NOHAND, "No-Hander", 260, true, true), new BikeSim$airTricks$Anon46879(K_INDY, BZ_XUP, "X-Up", 200, true, false), new BikeSim$airTricks$Anon46879(K_INDY, BZ_CLIFF, "Cliffhanger", 420, false, true), new BikeSim$airTricks$Anon46879(K_METHOD, BZ_NOFOOT, "No-Footer", 200, true, false), new BikeSim$airTricks$Anon46879(K_METHOD, BZ_LAZY, "Lazyboy", 450, false, true), new BikeSim$airTricks$Anon46879(K_KICK, BZ_HEEL, "Heel Clicker", 300, false, true), new BikeSim$airTricks$Anon46879(K_HEEL, BZ_NACNAC, "Nac-Nac", 250, false, true)];
     let now = 0;
     const free = this.b.barGo - this.b.ex[BX_BARS] < .1 && this.b.whipGo - this.b.ex[BX_WHIP] < .1 && (this.b.tl > .13 || this.b.airT + this.b.tl > 1.1);
     if (free) {
@@ -64895,12 +64886,40 @@ function pigeon(b, q, i, fine) {
   }
   b.X.$s(new mat4());
 }
+class Life$poll$Run {
+  constructor(link = 0, w = 0, c = 0, off = 0) {
+    this.link = link;
+    this.w = w;
+    this.c = c;
+    this.off = off;
+  }
+  $c() { return new Life$poll$Run(this.link, this.w, this.c, this.off); }
+  $s(o) {
+    this.link = o.link;
+    this.w = o.w;
+    this.c = o.c;
+    this.off = o.off;
+    return this;
+  }
+}
 let Life$posts$o;
 let Life$steer$off;
 let Life$steer$T;
 let Life$apart$id;
 let Life$person$LEN;
 let Life$person$AT;
+class Life$draw$D {
+  constructor(d = 0, i = 0) {
+    this.d = d;
+    this.i = i;
+  }
+  $c() { return new Life$draw$D(this.d, this.i); }
+  $s(o) {
+    this.d = o.d;
+    this.i = o.i;
+    return this;
+  }
+}
 class Life_Npc {
   constructor() {
     this.on = false;
@@ -65468,22 +65487,6 @@ class Life {
   }
   // The walks near the player, weighted by how many people use them, and from that how far out he meets people and how far out figures.
   poll() {
-    class Run {
-      constructor(link = 0, w = 0, c = 0, off = 0) {
-        this.link = link;
-        this.w = w;
-        this.c = c;
-        this.off = off;
-      }
-      $c() { return new Run(this.link, this.w, this.c, this.off); }
-      $s(o) {
-        this.link = o.link;
-        this.w = o.w;
-        this.c = o.c;
-        this.off = o.off;
-        return this;
-      }
-    }
     let v = [];
     this.poolAt.$s(this.me);
     this.net.near(this.me, 160, (i) => {
@@ -65509,7 +65512,7 @@ class Life {
       if (c.x < -98 && l.kind === WalkNet.SIDE) {
         w *= .7;
       }
-      v.push(new Run(i, w * Life.bustle(c), q, off));
+      v.push(new Life$poll$Run(i, w * Life.bustle(c), q, off));
     });
     const span$ = (u, R) => {
       if (u.off >= R) {
@@ -69006,19 +69009,7 @@ class Life {
     const ty = Math.tan(v.fov * .5);
     const tx = ty * R.W / Math.max(1, R.H);
     const zoom = ty / Math.tan(.5);
-    class D {
-      constructor(d = 0, i = 0) {
-        this.d = d;
-        this.i = i;
-      }
-      $c() { return new D(this.d, this.i); }
-      $s(o) {
-        this.d = o.d;
-        this.i = o.i;
-        return this;
-      }
-    }
-    let q = Array.from({length: NPC_N}, () => new D());
+    let q = Array.from({length: NPC_N}, () => new Life$draw$D());
     let n = 0;
     for (let i = 0; i < NPC_N; i++) {
       const o = s.npc[i];
@@ -69032,7 +69023,7 @@ class Life {
       if (L > 135 || z < -m || Math.abs(dot_vec3_vec3(d, rt)) > Math.max(z, 0.) * tx * 1.03 + m || Math.abs(dot_vec3_vec3(d, up)) > Math.max(z, 0.) * ty * 1.03 + m + 1) {
         continue;
       }
-      q[n++].$s(new D(L * zoom, i));
+      q[n++].$s(new Life$draw$D(L * zoom, i));
     }
     sort(new Ptr(q), new Ptr(q, n), (a, c) => a.d < c.d);
     for (let k = 0; k < n; k++) {
@@ -69091,6 +69082,18 @@ let life = new Life();
 // that they can be hit, stolen and heard; the rest exist only here and are handed to the vehicle renderer as extra VehS, so a car looks the same on both sides
 // of that border and the streets stay full as far as one can see. Parked cars work the same way: every legal space has its car for good, and only the nearest
 // ones are real. The code is in 73_traffic.inc.
+class Traffic$Traffic_init$Anon63027 {
+  constructor(k = 0, w = 0) {
+    this.k = k;
+    this.w = w;
+  }
+  $c() { return new Traffic$Traffic_init$Anon63027(this.k, this.w); }
+  $s(o) {
+    this.k = o.k;
+    this.w = o.w;
+    return this;
+  }
+}
 let Traffic$Traffic_drawSignals$glow;
 let Traffic$Traffic_sort$has;
 let Traffic$Traffic_density$per;
@@ -69579,19 +69582,7 @@ class Traffic {
           o.kind = (q.chance(.6) ? VK_TRUCK : VK_VAN) << 24 >> 24;
         } else {
           const f = q.f();
-          class Anon63027 {
-            constructor(k = 0, w = 0) {
-              this.k = k;
-              this.w = w;
-            }
-            $c() { return new Anon63027(this.k, this.w); }
-            $s(o) {
-              this.k = o.k;
-              this.w = o.w;
-              return this;
-            }
-          }
-          const t = [new Anon63027(VK_SEDAN, .40), new Anon63027(VK_COMPACT, west ? .24 : .17), new Anon63027(VK_SUV, posh ? .18 : .13), new Anon63027(VK_VAN, k.want === 3 ? .04 : .11), new Anon63027(VK_CAB, .055), new Anon63027(VK_MUSCLE, west ? .055 : .03), new Anon63027(VK_SPORT, posh ? .045 : k.want === 3 ? .035 : show ? .016 : .006), new Anon63027(VK_LIMO, k.want === 3 ? 0 : show ? .035 : posh ? .03 : .002), new Anon63027(VK_POLICE, .008)];
+          const t = [new Traffic$Traffic_init$Anon63027(VK_SEDAN, .40), new Traffic$Traffic_init$Anon63027(VK_COMPACT, west ? .24 : .17), new Traffic$Traffic_init$Anon63027(VK_SUV, posh ? .18 : .13), new Traffic$Traffic_init$Anon63027(VK_VAN, k.want === 3 ? .04 : .11), new Traffic$Traffic_init$Anon63027(VK_CAB, .055), new Traffic$Traffic_init$Anon63027(VK_MUSCLE, west ? .055 : .03), new Traffic$Traffic_init$Anon63027(VK_SPORT, posh ? .045 : k.want === 3 ? .035 : show ? .016 : .006), new Traffic$Traffic_init$Anon63027(VK_LIMO, k.want === 3 ? 0 : show ? .035 : posh ? .03 : .002), new Traffic$Traffic_init$Anon63027(VK_POLICE, .008)];
           let sum = 0;
           let at = 0;
           for (const e of t) {
@@ -75099,6 +75090,20 @@ let Skater$startGrind$nm;
 let Skater$startGrind$pt;
 let Skater$scoreSpin$pt;
 let Skater$towed$say;
+class Skater$towed$Anon54976 {
+  constructor(d = 0, n = null, p = 0) {
+    this.d = d;
+    this.n = n;
+    this.p = p;
+  }
+  $c() { return new Skater$towed$Anon54976(this.d, this.n, this.p); }
+  $s(o) {
+    this.d = o.d;
+    this.n = o.n;
+    this.p = o.p;
+    return this;
+  }
+}
 class Skater_Safe {
   constructor(p = new vec3(), yaw = 0) {
     this.p = p;
@@ -76563,21 +76568,7 @@ class Skater {
         noiseAt(SX_HORN, op_add_vec3_vec3(c.p, new vec3(0, 1, 0)), .6, 1);
       }
     }
-    class Anon54976 {
-      constructor(d = 0, n = null, p = 0) {
-        this.d = d;
-        this.n = n;
-        this.p = p;
-      }
-      $c() { return new Anon54976(this.d, this.n, this.p); }
-      $s(o) {
-        this.d = o.d;
-        this.n = o.n;
-        this.p = o.p;
-        return this;
-      }
-    }
-    const MILE = [new Anon54976(120, "Free Ride", 200), new Anon54976(300, "Crosstown Express", 500), new Anon54976(700, "Rush Hour Royalty", 1200)];
+    const MILE = [new Skater$towed$Anon54976(120, "Free Ride", 200), new Skater$towed$Anon54976(300, "Crosstown Express", 500), new Skater$towed$Anon54976(700, "Rush Hour Royalty", 1200)];
     if (this.towN < 3 && this.towD > MILE[this.towN].d) {
       this.trick(MILE[this.towN].n, MILE[this.towN].p);
       this.towN++;
@@ -80703,6 +80694,20 @@ const rig = new Rig();
 // ---- the harbour in motion ---------------------------------------------------
 // River traffic, buoys, gulls and the lights of the crossing. Everything here is a function of gTime and gEnv alone, so a replay shows it as it was.
 let Harbor$draw$run;
+class Harbor$draw$Anon60255 {
+  constructor(p = new vec3(), c = 0, r = 0) {
+    this.p = p;
+    this.c = c;
+    this.r = r;
+  }
+  $c() { return new Harbor$draw$Anon60255(this.p.$c(), this.c, this.r); }
+  $s(o) {
+    this.p.$s(o.p);
+    this.c = o.c;
+    this.r = o.r;
+    return this;
+  }
+}
 class Harbor_Run {
   constructor(mesh = 0, x = 0, z0 = 0, v = 0, L = 0, B = 0) {
     this.mesh = mesh;
@@ -80937,21 +80942,7 @@ class Harbor {
         Harbor.bulb(b, new vec3(x, Kit.cableY(x) + .75, BR_Z + s * Kit.cableZ(x)), v.eye, rgb(0xffe6b8), .17, n);  // the necklace
       }  // the necklace
     }  // the necklace
-    class Anon60255 {
-      constructor(p = new vec3(), c = 0, r = 0) {
-        this.p = p;
-        this.c = c;
-        this.r = r;
-      }
-      $c() { return new Anon60255(this.p.$c(), this.c, this.r); }
-      $s(o) {
-        this.p.$s(o.p);
-        this.c = o.c;
-        this.r = o.r;
-        return this;
-      }
-    }
-    const lit = [new Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z - 10), 0xe8f4ff, 20), new Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z), 0xe8f4ff, 20), new Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z + 10), 0xe8f4ff, 20), new Anon60255(new vec3(NJ_YARD.x, 9, NJ_YARD.z), 0xffd8a0, 34), new Anon60255(new vec3(-1588, NJ_Y + 9, -346), 0xfff0d8, 30), new Anon60255(new vec3(-1392, NJ_Y + 5, -560), 0xffe0b0, 18), new Anon60255(new vec3(-1696, PIT_Y + 14, 600), 0xfff4e0, 60)];
+    const lit = [new Harbor$draw$Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z - 10), 0xe8f4ff, 20), new Harbor$draw$Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z), 0xe8f4ff, 20), new Harbor$draw$Anon60255(new vec3(TOLL_X, NJ_Y + 5.6, BR_Z + 10), 0xe8f4ff, 20), new Harbor$draw$Anon60255(new vec3(NJ_YARD.x, 9, NJ_YARD.z), 0xffd8a0, 34), new Harbor$draw$Anon60255(new vec3(-1588, NJ_Y + 9, -346), 0xfff0d8, 30), new Harbor$draw$Anon60255(new vec3(-1392, NJ_Y + 5, -560), 0xffe0b0, 18), new Harbor$draw$Anon60255(new vec3(-1696, PIT_Y + 14, 600), 0xfff4e0, 60)];
     for (const l of lit) {
       if (len_vec3(op_sub_vec3_vec3(l.p, v.eye)) < 190) {
         R.light(l.p, op_mul_vec3_float(rgb(l.c), (3 * n)), l.r);
@@ -81548,11 +81539,49 @@ class Shot {
   }
 }
 let Replay$screened$CONES;
+class Replay$judge$Anon60957 {
+  constructor(p = new vec3(), w = 0) {
+    this.p = p;
+    this.w = w;
+  }
+  $c() { return new Replay$judge$Anon60957(this.p.$c(), this.w); }
+  $s(o) {
+    this.p.$s(o.p);
+    this.w = o.w;
+    return this;
+  }
+}
 let Replay$add$A;
 let Replay$add$X;
 let Replay$add$Y;
 let Replay$add$A$1;
+class Replay$editTrick$Seg {
+  constructor(k = 0, a = 0, b = 0) {
+    this.k = k;
+    this.a = a;
+    this.b = b;
+  }
+  $c() { return new Replay$editTrick$Seg(this.k, this.a, this.b); }
+  $s(o) {
+    this.k = o.k;
+    this.a = o.a;
+    this.b = o.b;
+    return this;
+  }
+}
 let Replay$editTrick$LIST;
+class Replay$editTrick$Cut {
+  constructor(t = 0, k = 0) {
+    this.t = t;
+    this.k = k;
+  }
+  $c() { return new Replay$editTrick$Cut(this.t, this.k); }
+  $s(o) {
+    this.t = o.t;
+    this.k = o.k;
+    return this;
+  }
+}
 class Replay {
   constructor() {
     this.on = false;
@@ -81966,35 +81995,23 @@ class Replay {
       let k = Replay.stuck(e, ti, b.veh) ? 0 : 1;
       const fov = this.lens(s, q, e);
       let off = .22;
-      class Anon60957 {
-        constructor(p = new vec3(), w = 0) {
-          this.p = p;
-          this.w = w;
-        }
-        $c() { return new Anon60957(this.p.$c(), this.w); }
-        $s(o) {
-          this.p.$s(o.p);
-          this.w = o.w;
-          return this;
-        }
-      }
-      const mark = Array.from({length: 3}, () => new Anon60957());
+      const mark = Array.from({length: 3}, () => new Replay$judge$Anon60957());
       if (b.veh >= 0) {
         const o = recd.veh(ti, b.veh);
         const h = VEH[o.kind].half.$c();
-        mark[0].$s(new Anon60957(op_add_vec3_vec3(b.c, qrot(o.q, new vec3(0, h.y * .8, 0))), .4));
-        mark[1].$s(new Anon60957(op_add_vec3_vec3(b.c, qrot(o.q, new vec3(h.x * .8, 0, 0))), .3));
-        mark[2].$s(new Anon60957(op_sub_vec3_vec3(b.c, qrot(o.q, new vec3(h.x * .8, 0, 0))), .3));
+        mark[0].$s(new Replay$judge$Anon60957(op_add_vec3_vec3(b.c, qrot(o.q, new vec3(0, h.y * .8, 0))), .4));
+        mark[1].$s(new Replay$judge$Anon60957(op_add_vec3_vec3(b.c, qrot(o.q, new vec3(h.x * .8, 0, 0))), .3));
+        mark[2].$s(new Replay$judge$Anon60957(op_sub_vec3_vec3(b.c, qrot(o.q, new vec3(h.x * .8, 0, 0))), .3));
         off = Math.max(.3, h.z);
       } else if (who.veh === -2) {
         const c = op_add_vec3_vec3(bd, op_mul_vec3_float(norm_vec3(flat(op_sub_vec3_vec3(e, bd))), 1.3));
         c.y = Math.max(c.y - .3, mo.floor.at(q).y + .5);
-        mark[0].$s(new Anon60957(c.$c(), .5)), mark[1].$s(new Anon60957(op_add_vec3_vec3(c, new vec3(0, .30 * who.k, 0)), .25)), mark[2].$s(new Anon60957(op_add_vec3_vec3(c, op_mul_vec3_float(rightOf(f), (.5 * who.k))), .25));
+        mark[0].$s(new Replay$judge$Anon60957(c.$c(), .5)), mark[1].$s(new Replay$judge$Anon60957(op_add_vec3_vec3(c, new vec3(0, .30 * who.k, 0)), .25)), mark[2].$s(new Replay$judge$Anon60957(op_add_vec3_vec3(c, op_mul_vec3_float(rightOf(f), (.5 * who.k))), .25));
       } else {
         const p = recd.head(ti);
-        mark[0].$s(new Anon60957(p.sk.j[J_CHEST].$c(), .45));
-        mark[1].$s(new Anon60957(p.sk.j[J_HEAD].$c(), .25));
-        mark[2].$s(new Anon60957((p.mode === PM_BOARD ? op_add_vec3_vec3(p.boardP, new vec3(0, .1, 0)) : p.sk.j[J_KNL]).$c(), .30));
+        mark[0].$s(new Replay$judge$Anon60957(p.sk.j[J_CHEST].$c(), .45));
+        mark[1].$s(new Replay$judge$Anon60957(p.sk.j[J_HEAD].$c(), .25));
+        mark[2].$s(new Replay$judge$Anon60957((p.mode === PM_BOARD ? op_add_vec3_vec3(p.boardP, new vec3(0, .1, 0)) : p.sk.j[J_KNL]).$c(), .30));
       }
       for (const m of mark) {
         const d = op_sub_vec3_vec3(m.p, e);
@@ -82388,26 +82405,12 @@ class Replay {
         this.bump.push(new Pair(e.t, 1.));
       }
     }
-    class Seg {
-      constructor(k = 0, a = 0, b = 0) {
-        this.k = k;
-        this.a = a;
-        this.b = b;
-      }
-      $c() { return new Seg(this.k, this.a, this.b); }
-      $s(o) {
-        this.k = o.k;
-        this.a = o.a;
-        this.b = o.b;
-        return this;
-      }
-    }
     let sg = [];  // 0 roll 1 air 2 grind 3 manual 4 bail
     for (let i = Math.trunc(p0); i <= Math.trunc(p1); i++) {
       const f = recd.head(i).flags;
       const k = f & SNF_BAIL ? 4 : f & SNF_GRIND ? 2 : f & SNF_MANUAL ? 3 : f & SNF_GROUND ? 0 : 1;
       if (sg.length === 0 || sg[sg.length - 1].k !== k) {
-        sg.push(new Seg(k, i, i));
+        sg.push(new Replay$editTrick$Seg(k, i, i));
       }
       sg[sg.length - 1].b = i;
     }
@@ -82468,38 +82471,26 @@ class Replay {
       this.add(0, [SH_LEAD, SH_FOLLOW], a, Math.min(b, air1 + 24), air1, this.slow);
       this.add(0, [SH_KERB, SH_CRANE, SH_LONG], lerp_float_float_float(air0, air1, .3), b, air1, this.slow, .7);
     } else {
-      class Cut {
-        constructor(t = 0, k = 0) {
-          this.t = t;
-          this.k = k;
-        }
-        $c() { return new Cut(this.t, this.k); }
-        $s(o) {
-          this.t = o.t;
-          this.k = o.k;
-          return this;
-        }
-      }
-      let c = [new Cut(a, 6)];
+      let c = [new Replay$editTrick$Cut(a, 6)];
       const gap = clampf((p1 - p0) / 120 / 7, 1.15, 2.4);
       for (const s of sg) {
         const q = s.k === 1 ? s.a + 3 : s.a - 2;
         if (s.k && !(s.k === 1 && s.b - s.a < 34) && this.playLen_double_double(c[c.length - 1].t, q) > (c.length === 1 ? .55 : gap) && this.playLen_double_double(q, p1) > .7) {
-          c.push(new Cut(q, s.k));
+          c.push(new Replay$editTrick$Cut(q, s.k));
         }
         const L = s.b - s.a;
         if (L > 400) {
-          c.push(new Cut(s.a + L * .5, s.k));
+          c.push(new Replay$editTrick$Cut(s.a + L * .5, s.k));
         }
       }
       const q = tr.bail ? p1 - 24 : p1 - 5;
       if (this.playLen_double_double(c[c.length - 1].t, q) > .7) {
-        c.push(new Cut(q, tr.bail ? 4 : 5));
+        c.push(new Replay$editTrick$Cut(q, tr.bail ? 4 : 5));
       }
       if (tr.bail && b - p1 > 130) {
-        c.push(new Cut(p1 + 84, 5));
+        c.push(new Replay$editTrick$Cut(p1 + 84, 5));
       }
-      c.push(new Cut(b, 0));
+      c.push(new Replay$editTrick$Cut(b, 0));
       let over = 0;
       let end$ = [];
       for (let i = 0; i + 1 < c.length; i++) {
@@ -84834,6 +84825,18 @@ class Jump {
 const JUMPS = [new Jump("34TH ST GAP", new vec3(-352, 9, 961), 14, PI, 40, false), new Jump("ROOF TO ROOF", new vec3(184, 14, 466), 12, -PI / 2, 20, false), new Jump("THE MAIL RUN", new vec3(241, 5, 1027.5), 14, 0, 14, false), new Jump("UNFINISHED BUSINESS", new vec3(1153.4, 10, 369), 10, 1.905, 14, false), new Jump("TERRACE LEAP", new vec3(546, 6, -1174), 13, -PI / 2, 15, false), new Jump("WHALE ROCK", new vec3(513, 4, -958), 9, 0, 12, false), new Jump("CATAPULT", new vec3(-698, 20, 45), 16, PI, 40, true), new Jump("TERMINAL SPEED", new vec3(-690, 13, -273), 10, PI, 22, true), new Jump("DEAD END FLYOVER", new vec3(-1806, 54, -622), 10, -PI / 2, 30, false), new Jump("DUER DILIGENCE", new vec3(-1384, 44, -440), 14, 0, 45, true), new Jump("EXPORT QUALITY", new vec3(-1182, 5, 700), 8, PI / 2, 14, true), new Jump("END OF THE ROAD", new vec3(-1271, 5, -984), 8, 0, 14, true), new Jump("LOOKOUT BELOW", new vec3(-1378, 43, -548), 8, 0, 40, true), new Jump("FORTY-SECOND AND OUT", new vec3(1913, 3, 380), 9, 0, 14, true), new Jump("SHORT PIER, LONG DRIVE", new vec3(-700, 3, 8), 8, PI, 14, true), new Jump("QUARRY LEAP", new vec3(-1738, 43, 447), 8, PI / 2, 40, false), new Jump("DUCK, DUCK, DEX", new vec3(612, 4, -1020), 8, 0, 14, true), new Jump("PICNIC TABLE", new vec3(-47, 1, .8), 3, 0, 4.5, false), new Jump("HEIGHTS FUNBOX", new vec3(-1510.5, 42, 170.5), 3, 0, 5, false), new Jump("EIGHT CARS, ONE DEX", new vec3(-1258, 5, 590), 8, 0, 19, false)];
 const JUMP_N = JUMPS.length | 0;
 let Places$makeBooth$drip;
+class Places$sprayStep$Anon65517 {
+  constructor(n = null, c = 0) {
+    this.n = n;
+    this.c = c;
+  }
+  $c() { return new Places$sprayStep$Anon65517(this.n, this.c); }
+  $s(o) {
+    this.n = o.n;
+    this.c = o.c;
+    return this;
+  }
+}
 let Places$label$n;
 class Places_Coin {
   constructor(p = new vec3(), v = new vec3(), amt = 0, t = 0) {
@@ -85274,19 +85277,7 @@ class Places {
     zeroFill(c.toe);
   }
   sprayStep(dt) {
-    class Anon65517 {
-      constructor(n = null, c = 0) {
-        this.n = n;
-        this.c = c;
-      }
-      $c() { return new Anon65517(this.n, this.c); }
-      $s(o) {
-        this.n = o.n;
-        this.c = o.c;
-        return this;
-      }
-    }
-    const hue = [new Anon65517("SALMON REGRET", 0xf08a80), new Anon65517("MUSTARD ALIBI", 0xd8a21a), new Anon65517("MINT CONDITION", 0x7ad8b0), new Anon65517("PLAUSIBLE BLUE", 0x3a6ad0), new Anon65517("GETAWAY GRAY", 0x8a9096), new Anon65517("PURPLE TESTIMONY", 0x7a4ab8), new Anon65517("HEARING ORANGE", 0xe8641a), new Anon65517("BACHELOR BEIGE", 0xc8b48a), new Anon65517("ROOT BEER", 0x5a2e1c), new Anon65517("LAWYER GREEN", 0x1f6a48)];
+    const hue = [new Places$sprayStep$Anon65517("SALMON REGRET", 0xf08a80), new Places$sprayStep$Anon65517("MUSTARD ALIBI", 0xd8a21a), new Places$sprayStep$Anon65517("MINT CONDITION", 0x7ad8b0), new Places$sprayStep$Anon65517("PLAUSIBLE BLUE", 0x3a6ad0), new Places$sprayStep$Anon65517("GETAWAY GRAY", 0x8a9096), new Places$sprayStep$Anon65517("PURPLE TESTIMONY", 0x7a4ab8), new Places$sprayStep$Anon65517("HEARING ORANGE", 0xe8641a), new Places$sprayStep$Anon65517("BACHELOR BEIGE", 0xc8b48a), new Places$sprayStep$Anon65517("ROOT BEER", 0x5a2e1c), new Places$sprayStep$Anon65517("LAWYER GREEN", 0x1f6a48)];
     if (this.spray < 0) {
       for (let i = 0; i < SPRAY_N; i++) {
         const s = SPRAY[i];
@@ -90691,7 +90682,41 @@ let Hud$corner$ic;
 let Hud$topCentre$BM;
 let Hud$topCentre$CM;
 let Hud$topCentre$FM;
+class Hud$topCentre$Chip {
+  constructor(k = 0, w = 0) {
+    this.k = k;
+    this.w = w;
+  }
+  $c() { return new Hud$topCentre$Chip(this.k, this.w); }
+  $s(o) {
+    this.k = o.k;
+    this.w = o.w;
+    return this;
+  }
+}
 let Hud$coach$H1;
+class Hud$bubbles$B {
+  constructor(x = 0, y = 0, z = 0, w = 0, a = 0, d = 0, s = null) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.w = w;
+    this.a = a;
+    this.d = d;
+    this.s = s;
+  }
+  $c() { return new Hud$bubbles$B(this.x, this.y, this.z, this.w, this.a, this.d, this.s); }
+  $s(o) {
+    this.x = o.x;
+    this.y = o.y;
+    this.z = o.z;
+    this.w = o.w;
+    this.a = o.a;
+    this.d = o.d;
+    this.s = o.s;
+    return this;
+  }
+}
 let Hud$tape$back;
 class Hud_Box {
   constructor(x = 0, y = 0, w = 0, h = 0) {
@@ -91937,29 +91962,17 @@ class Hud {
     this.toastT += dt;
     // timer, counter, meter
     {
-      class Chip {
-        constructor(k = 0, w = 0) {
-          this.k = k;
-          this.w = w;
-        }
-        $c() { return new Chip(this.k, this.w); }
-        $s(o) {
-          this.k = o.k;
-          this.w = o.w;
-          return this;
-        }
-      }
       let c = [];
       const tm = gDash.timer >= 0 ? fmt("%d:%02d", (Math.ceil(gDash.timer) | 0) / 60 | 0, (Math.ceil(gDash.timer) | 0) % 60) : "";
       const ct = gDash.countMax > 0 ? fmt("%d/%d", gDash.count, gDash.countMax) : fmt("%d", gDash.count);
       if (!(tm === '')) {
-        c.push(new Chip(0, Hud.digitW(FN_STEN, 31) * 3 + ink.width(FN_STEN, 31, ":") + (gDash.timer > 599 ? Hud.digitW(FN_STEN, 31) : 0) + 26));
+        c.push(new Hud$topCentre$Chip(0, Hud.digitW(FN_STEN, 31) * 3 + ink.width(FN_STEN, 31, ":") + (gDash.timer > 599 ? Hud.digitW(FN_STEN, 31) : 0) + 26));
       }
       if (!(gDash.countName === '')) {
-        c.push(new Chip(1, ink.width(FN_CAPS, 14, gDash.countName) + 10 + ink.width(FN_STEN, 25, ct) + 28));
+        c.push(new Hud$topCentre$Chip(1, ink.width(FN_CAPS, 14, gDash.countName) + 10 + ink.width(FN_STEN, 25, ct) + 28));
       }
       if (gDash.meter >= 0) {
-        c.push(new Chip(2, Math.max(130., ink.width(FN_CAPS, 12.5, gDash.meterName)) + 28));
+        c.push(new Hud$topCentre$Chip(2, Math.max(130., ink.width(FN_CAPS, 12.5, gDash.meterName)) + 28));
       }
       const room = ink.W - 2 * 362;
       let i = 0;
@@ -92254,28 +92267,6 @@ class Hud {
   }
   // ---- people talking ----
   bubbles(s, v) {
-    class B {
-      constructor(x = 0, y = 0, z = 0, w = 0, a = 0, d = 0, s = null) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
-        this.w = w;
-        this.a = a;
-        this.d = d;
-        this.s = s;
-      }
-      $c() { return new B(this.x, this.y, this.z, this.w, this.a, this.d, this.s); }
-      $s(o) {
-        this.x = o.x;
-        this.y = o.y;
-        this.z = o.z;
-        this.w = o.w;
-        this.a = o.a;
-        this.d = o.d;
-        this.s = o.s;
-        return this;
-      }
-    }
     let b = [];
     for (let i = 0; i < NPC_ALL; i++) {
       const n = life.npc[i];
@@ -92296,7 +92287,7 @@ class Hud {
       if (x.v < 20 || x.v > ink.W - 20 || y.v < 70 || y.v > ink.H - 60) {
         continue;
       }
-      b.push(new B(clampf(x.v, w * .5 + 10, ink.W - w * .5 - 10), y.v, z, w, sat(n.sayT * 4) * sat((17 - d) * .4), d, n.say));
+      b.push(new Hud$bubbles$B(clampf(x.v, w * .5 + 10, ink.W - w * .5 - 10), y.v, z, w, sat(n.sayT * 4) * sat((17 - d) * .4), d, n.say));
     }
     sort(begin(b), end(b), (p, q) => p.d < q.d);
     let held = this.was.map(x => x.$c());
@@ -92655,11 +92646,51 @@ const FS_PLAN = `
 in vec4 vC; out vec4 o; uniform vec3 uRound; void main(){ o=vC; if(uRound.z>0.) o.a*=clamp(uRound.z-distance(gl_FragCoord.xy,uRound.xy)+.5,0.,1.); }
 `;
 let Chart$build$lawn;
+class Chart$build$P {
+  constructor(x = 0, z0 = 0, z1 = 0, k = 0) {
+    this.x = x;
+    this.z0 = z0;
+    this.z1 = z1;
+    this.k = k;
+  }
+  $c() { return new Chart$build$P(this.x, this.z0, this.z1, this.k); }
+  $s(o) {
+    this.x = o.x;
+    this.z0 = o.z0;
+    this.z1 = o.z1;
+    this.k = o.k;
+    return this;
+  }
+}
 let Chart$build$pier;
 let Chart$init$k;
 let Chart$iconOf$k;
 let Chart$big$what;
+class Chart$big$D {
+  constructor(n = null, p = new vec2()) {
+    this.n = n;
+    this.p = p;
+  }
+  $c() { return new Chart$big$D(this.n, this.p.$c()); }
+  $s(o) {
+    this.n = o.n;
+    this.p.$s(o.p);
+    return this;
+  }
+}
 let Chart$big$ds;
+class Chart$big$K {
+  constructor(k = null, d = null) {
+    this.k = k;
+    this.d = d;
+  }
+  $c() { return new Chart$big$K(this.k, this.d); }
+  $s(o) {
+    this.k = o.k;
+    this.d = o.d;
+    return this;
+  }
+}
 class Chart_V {
   constructor(x = 0, z = 0, nx = 0, nz = 0, w = 0, least = 0, out = 0, c = [0, 0, 0, 0]) {
     this.x = x;
@@ -93016,23 +93047,7 @@ class Chart {
       this.band([new vec2(NJ_SHORE + o, -FAR), new vec2(NJ_SHORE + o, YARD_Z0 - o), new vec2(YARD_X + o, YARD_Z0 - o), new vec2(YARD_X + o, YARD_Z1 + o), new vec2(NJ_SHORE + o, YARD_Z1 + o), new vec2(NJ_SHORE + o, FAR)], .7, .5, c);
     }  // lines in the water along the banks
     // the shore: piers, the ship, the ferry docks
-    class P {
-      constructor(x = 0, z0 = 0, z1 = 0, k = 0) {
-        this.x = x;
-        this.z0 = z0;
-        this.z1 = z1;
-        this.k = k;
-      }
-      $c() { return new P(this.x, this.z0, this.z1, this.k); }
-      $s(o) {
-        this.x = o.x;
-        this.z0 = o.z0;
-        this.z1 = o.z1;
-        this.k = o.k;
-        return this;
-      }
-    }
-    Chart$build$pier ??= [new P(-606, -902, -866, 1), new P(-700, -676, -618, 1), new P(-700, -314, -232, 1), new P(-556, -140, -124, 0), new P(-700, 2, 23, 0), new P(-650, 168, 214, 2), new P(-590, 262, 274, 0), new P(-560, 320, 331, 0), new P(-520, 414, 424, 0), new P(-540, 466, 524, 1), new P(-630, 618, 676, 0), new P(-690, 772, 830, 2), new P(-566, 926, 966, 0), new P(-600, 1000, 1050, 1)];
+    Chart$build$pier ??= [new Chart$build$P(-606, -902, -866, 1), new Chart$build$P(-700, -676, -618, 1), new Chart$build$P(-700, -314, -232, 1), new Chart$build$P(-556, -140, -124, 0), new Chart$build$P(-700, 2, 23, 0), new Chart$build$P(-650, 168, 214, 2), new Chart$build$P(-590, 262, 274, 0), new Chart$build$P(-560, 320, 331, 0), new Chart$build$P(-520, 414, 424, 0), new Chart$build$P(-540, 466, 524, 1), new Chart$build$P(-630, 618, 676, 0), new Chart$build$P(-690, 772, 830, 2), new Chart$build$P(-566, 926, 966, 0), new Chart$build$P(-600, 1000, 1050, 1)];
     for (const p of Chart$build$pier) {
       this.rect(p.x, p.z0, SHORE_W + 1, p.z1, C(0x5a5650));
       if (p.k === 1) {
@@ -93725,19 +93740,7 @@ class Chart {
         }
       }
     }
-    class D {
-      constructor(n = null, p = new vec2()) {
-        this.n = n;
-        this.p = p;
-      }
-      $c() { return new D(this.n, this.p.$c()); }
-      $s(o) {
-        this.n = o.n;
-        this.p.$s(o.p);
-        return this;
-      }
-    }
-    Chart$big$ds ??= [new D("HELL'S KITCHEN", new vec2(-60, -330)), new D("THEATER DISTRICT", new vec2(440, -228)), new D("GARMENT DISTRICT", new vec2(330, 720)), new D("MIDTOWN", new vec2(790, 114)), new D("MIDTOWN EAST", new vec2(1300, -420)), new D("TURTLE BAY", new vec2(1580, 114)), new D("PALISADE HEIGHTS", new vec2(-1600, -520)), new D("HUDSON PIERS", new vec2(-420, 560)), new D("MURRAY HILL", new vec2(1320, 800))];
+    Chart$big$ds ??= [new Chart$big$D("HELL'S KITCHEN", new vec2(-60, -330)), new Chart$big$D("THEATER DISTRICT", new vec2(440, -228)), new Chart$big$D("GARMENT DISTRICT", new vec2(330, 720)), new Chart$big$D("MIDTOWN", new vec2(790, 114)), new Chart$big$D("MIDTOWN EAST", new vec2(1300, -420)), new Chart$big$D("TURTLE BAY", new vec2(1580, 114)), new Chart$big$D("PALISADE HEIGHTS", new vec2(-1600, -520)), new Chart$big$D("HUDSON PIERS", new vec2(-420, 560)), new Chart$big$D("MURRAY HILL", new vec2(1320, 800))];
     for (const d of Chart$big$ds) {
       this.name(FN_MARK, clampf(24 * Math.sqrt(k / .5), 17, 38), d.p, Ink.C(0xffffff, .80), d.n, 0, .06, 5);
     }
@@ -93889,19 +93892,7 @@ class Chart {
     }
     let x = 28;
     const y = H - 27;
-    class K {
-      constructor(k = null, d = null) {
-        this.k = k;
-        this.d = d;
-      }
-      $c() { return new K(this.k, this.d); }
-      $s(o) {
-        this.k = o.k;
-        this.d = o.d;
-        return this;
-      }
-    }
-    for (const e of [new K("W A S D", "Move"), new K("Q E", "Zoom"), new K("ENTER", gDash.pinOn && len_vec2(op_sub_vec2_vec2(this.eye.to(new vec2(gDash.pin.x, gDash.pin.z)), this.cur)) < 16 ? "Remove pin" : "Set a pin"), new K("R", "Find me"), new K("M", "Back")]) {
+    for (const e of [new Chart$big$K("W A S D", "Move"), new Chart$big$K("Q E", "Zoom"), new Chart$big$K("ENTER", gDash.pinOn && len_vec2(op_sub_vec2_vec2(this.eye.to(new vec2(gDash.pin.x, gDash.pin.z)), this.cur)) < 16 ? "Remove pin" : "Set a pin"), new Chart$big$K("R", "Find me"), new Chart$big$K("M", "Back")]) {
       x += ink.keys(x, y, e.k, 13) + 8;
       ink.text(FN_BODY, 16, x, y, Ink.C(Ink.PAPER), e.d);
       x += ink.width(FN_BODY, 16, e.d) + 24;
@@ -94606,6 +94597,20 @@ let Front$options$I;
 let Front$stats$N;
 let Front$stats$K;
 let Front$stats$I;
+class Front$credits$Row {
+  constructor(kind = 0, a = '', b = '') {
+    this.kind = kind;
+    this.a = a;
+    this.b = b;
+  }
+  $c() { return new Front$credits$Row(this.kind, this.a, this.b); }
+  $s(o) {
+    this.kind = o.kind;
+    this.a = o.a;
+    this.b = o.b;
+    return this;
+  }
+}
 class Front_Leg {
   constructor(e0 = new vec3(), e1 = new vec3(), a0 = new vec3(), a1 = new vec3(), fov = 0, hour = 0, len = 0) {
     this.e0 = e0;
@@ -94732,28 +94737,30 @@ class Front {
     return Front$legs$L;
   }
   // Called once per frame on the title. Cuts happen in the dark, where a moment's wait for the new surroundings does not show.
+  // Called once per frame on the title. Cuts happen in the dark; the tiles of the next flight are built in the background while this one is still on.
   fly(dt) {
-    const L = Front.legs();
+    const L = Front.legs(), middle = l => new vec3((l.e0.x + l.a0.x) * .5, 0, (l.e0.z + l.a0.z) * .5);
     this.legT += dt;
-    if (this.leg < 0 || this.legT >= L[this.leg].len) {
-      this.leg = (this.leg + 1) % (L.length | 0);
-      this.legT = 0;
-      const l = L[this.leg];
-      this.focus.$s(new vec3((l.e0.x + l.a0.x) * .5, 0, (l.e0.z + l.a0.z) * .5));
-      gEnv.hour = l.hour;
-      W.stream(this.focus, new vec3(0, 0, 0), true);
+    const now = this.leg >= 0 ? L[this.leg] : null, next = (this.leg + 1) % L.length;
+    if (now && this.legT > now.len - 9 && this.asked_ !== next) {
+      this.asked_ = next;
+      W.ahead(middle(L[next]));
     }
-    const l = L[this.leg];
-    const u = this.legT / l.len;
-    const w = u + .06 * Math.sin(u * TAU);
-    const v = new View();
+    if (!now || (this.legT >= now.len && (W.standsAt(middle(L[next])) || this.legT > now.len + 6))) {
+      this.leg = next;
+      this.legT = 0;
+      this.focus.$s(middle(L[next]));
+      gEnv.hour = L[next].hour;
+      W.stream(this.focus, new vec3(), true);
+    }
+    const l = L[this.leg], s = Math.min(this.legT, l.len), u = s / l.len, w = u + .06 * Math.sin(u * TAU), v = new View();
     v.eye.$s(lerp_vec3_vec3_float(l.e0, l.e1, w));
     v.at.$s(op_add_vec3_vec3(lerp_vec3_vec3_float(l.a0, l.a1, w), new vec3(0, 1.2 * Math.sin(this.t * .5), 0)));
     v.fov = l.fov;
     v.roll = .012 * Math.sin(this.t * .37);
     v.fade = sat(this.legT * 1.5) * sat((l.len - this.legT) * 1.8);
-    const d = norm_vec3(flat(op_sub_vec3_vec3(v.at, v.eye)));
-    this.focus.$s(op_add_vec3_vec3(flat(v.eye), op_mul_vec3_float(d, Math.min(70., len_vec3(flat(op_sub_vec3_vec3(v.at, v.eye))) * .5))));
+    const d = flat(op_sub_vec3_vec3(v.at, v.eye));
+    this.focus.$s(op_add_vec3_vec3(flat(v.eye), op_mul_vec3_float(norm_vec3(d), Math.min(70, len_vec3(d) * .5))));
     gEnv.hour = l.hour;
     return v;
   }
@@ -95289,32 +95296,18 @@ class Front {
   }
   // ---- the end of the story: names, numbers and what is left, rolling past on the right while the game goes on ----
   credits(t) {
-    class Row {
-      constructor(kind = 0, a = '', b = '') {
-        this.kind = kind;
-        this.a = a;
-        this.b = b;
-      }
-      $c() { return new Row(this.kind, this.a, this.b); }
-      $s(o) {
-        this.kind = o.kind;
-        this.a = o.a;
-        this.b = o.b;
-        return this;
-      }
-    }
     let l = [];
     const big = (s) => {
-      l.push(new Row(0, s, ""));
+      l.push(new Front$credits$Row(0, s, ""));
     };
     const row = (a, b) => {
-      l.push(new Row(1, a, b));
+      l.push(new Front$credits$Row(1, a, b));
     };
     const one$ = (s) => {
-      l.push(new Row(2, s, ""));
+      l.push(new Front$credits$Row(2, s, ""));
     };
     const gap = () => {
-      l.push(new Row(3, "", ""));
+      l.push(new Front$credits$Row(3, "", ""));
     };
     big("THE BLOCK STAYS");
     one$("Four parking spaces. One half pipe.");
@@ -96209,6 +96202,7 @@ class PartList {  // triangles ready for the GPU
   }
   get length() { return this.n; }
   set length(n) { this.n = n; }
+  push() { this.f.fill(0, this.n * 9, ++this.n * 9); }
   view() { return this.f.subarray(0, this.n * 9); }
   take(pool, k) {  // quad k as two triangles
     const at = this.n * 9;
@@ -96383,7 +96377,16 @@ const crew = {
       this.next();
     });
   },
-  next() { while (this.idle.length && this.jobs.length) this.idle.pop().postMessage(this.jobs.shift()); },
+  noisy: 0,
+  next() {  // tiles come first, and no more than two helpers make sounds at a time: the picture needs the processor too
+    while (this.idle.length && this.jobs.length) {
+      const i = this.jobs.findIndex(j => j.kind !== 'sound' || this.noisy < 2);
+      if (i < 0) return;
+      const j = this.jobs.splice(i, 1)[0];
+      if (j.kind === 'sound') this.noisy++, this.asked.set(j.id, (f => out => { this.noisy--; f(out); })(this.asked.get(j.id)));
+      this.idle.pop().postMessage(j);
+    }
+  },
 };
 function tileReady(t, out) {
   if (t.state !== Tile.QUEUED) return;  // built on the spot in the meantime
@@ -96401,7 +96404,7 @@ function soundPrepare() {  // once the city stands: every sound is made in the b
   const c = new MessageChannel();
   sound.mix.postMessage({air: c.port1}, [c.port1]);
   sound.air.postMessage({air: c.port2, t0: Date.now() / 1000 % 90000}, [c.port2]);
-  for (let k = 0; k < SX_N + 3; k++) crew.ask('sound', k, 100 + (k === 0 ? 40 : k)).then(out => sound.mix.postMessage({out}, (out.bank || out.talk || [out.song]).map(w => w.buffer)));
+  for (let k = 0; k < SX_N + 3; k++) crew.ask('sound', k, 100 + k).then(out => sound.mix.postMessage({out}, (out.bank || out.talk || [out.song]).map(w => w.buffer)));
 }
 const WORKLET = `registerProcessor('gridlock', class extends AudioWorkletProcessor {
   constructor() { super(); this.q = []; this.at = 0; this.n = 0; this.told = 0; this.port.onmessage = e => this.q.push(e.data); }
@@ -96639,7 +96642,8 @@ async function start() {
   });
   const home = new vec3(+(QUERY.get('x') ?? -33), 0, +(QUERY.get('z') ?? -1));
   if (crew.size) {
-    const near = W.tile.filter(t => t.kind !== TK_WATER && t.dist(home) < World.NEAR_R);
+    const l = Front.legs()[0], first = new vec3((l.e0.x + l.a0.x) * .5, 0, (l.e0.z + l.a0.z) * .5);
+    const near = W.tile.filter(t => t.kind !== TK_WATER && (t.dist(home) < World.NEAR_R || (!QUERY.has('play') && t.dist(first) < World.NEAR_R)));
     let done = 0;
     for (const t of near) {
       t.state = Tile.QUEUED;
@@ -96669,6 +96673,7 @@ async function start() {
     game.prev.$s(game.cur);
     cam.snapTo(game.cur);
   });
+  await step(1, () => game.warm(0, pw, ph, scale));  // every shader is used once behind the loading picture, so that none is finished in mid-flight
   game.in = new Input();
   held.none(game.in);
   soundPrepare();
